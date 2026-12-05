@@ -1,0 +1,41 @@
+[versions]
+spring-boot           = "4.2.0"
+spring-dep-management = "1.1.7"
+
+[libraries]
+# Spring Boot Starters (version managed by Spring Boot BOM)
+spring-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-starter-webmvc   = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-starter-flyway   = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+
+# Database (version managed by Spring Boot BOM)
+postgresql                 = { module = "org.postgresql:postgresql" }
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+
+# Lombok (version managed by Spring Boot BOM)
+lombok = { module = "org.projectlombok:lombok" }
+
+# Testing (version managed by Spring Boot BOM)
+spring-starter-actuator-test = { module = "org.springframework.boot:spring-boot-starter-actuator-test" }
+spring-starter-webmvc-test   = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+spring-starter-data-jpa-test = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }
+spring-starter-flyway-test   = { module = "org.springframework.boot:spring-boot-starter-flyway-test" }
+spring-testcontainers        = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers-junit         = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+testcontainers-postgresql    = { module = "org.testcontainers:testcontainers-postgresql" }
+junit-launcher               = { module = "org.junit.platform:junit-platform-launcher" }
+
+[bundles]
+# Persistence stack (JPA + Flyway on PostgreSQL); the JDBC driver is runtimeOnly, so it stays separate
+persistence = ["spring-starter-data-jpa", "spring-starter-flyway", "flyway-database-postgresql"]
+
+# Spring Boot test slices
+spring-test = ["spring-starter-actuator-test", "spring-starter-webmvc-test", "spring-starter-data-jpa-test", "spring-starter-flyway-test"]
+
+# Testcontainers base (Spring Boot integration + JUnit + PostgreSQL)
+testcontainers = ["spring-testcontainers", "testcontainers-junit", "testcontainers-postgresql"]
+
+[plugins]
+spring-boot           = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dep-management = { id = "io.spring.dependency-management", version.ref = "spring-dep-management" }
