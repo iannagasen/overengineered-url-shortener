@@ -27,3 +27,14 @@ docker compose up -d
 ```sh
 ./gradlew :shortener:bootRun
 ```
+
+## Tests
+
+```sh
+./gradlew :shortener:test              # unit tests
+./gradlew :shortener:integrationTest   # *IT classes, needs Docker (Testcontainers)
+./gradlew :shortener:build             # both
+./gradlew :shortener:build -x iT       # skip integration tests
+```
+
+Name integration test classes `*IT` so they run under `integrationTest`.
