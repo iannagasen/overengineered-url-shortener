@@ -1,0 +1,7 @@
+.env
+.git
+.gradle
+.idea
+**/build
+!src/backend/shortener/build/libs/app.jar
+**/*.iml

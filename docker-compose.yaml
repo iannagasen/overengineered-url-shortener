@@ -9,6 +9,26 @@ services:
     - "5432:5432"
     volumes:
     - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  shortener:
+    build:
+      context: .
+      dockerfile: src/backend/shortener/Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${SHORTENER_DB_NAME}
+      SPRING_DATASOURCE_USERNAME: ${SHORTENER_DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${SHORTENER_DB_PASSWORD}
+    ports:
+    - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
 
 volumes:
   pgdata:

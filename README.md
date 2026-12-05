@@ -13,7 +13,7 @@ SHORTENER_DB_PASSWORD=changeme
 2. Start Postgres:
 
 ```sh
-docker compose up -d
+docker compose up -d postgres
 ```
 
 3. Verify the setup:
@@ -26,6 +26,12 @@ docker compose up -d
 
 ```sh
 ./gradlew :shortener:bootRun
+```
+
+## Run with Docker
+
+```sh
+./gradlew :shortener:bootJar && docker compose up -d --build
 ```
 
 ## Tests
