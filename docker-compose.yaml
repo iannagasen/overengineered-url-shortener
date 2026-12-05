@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${SHORTENER_DB_NAME}
+      POSTGRES_USER: ${SHORTENER_DB_USER}
+      POSTGRES_PASSWORD: ${SHORTENER_DB_PASSWORD}
+    ports:
+    - "5432:5432"
+    volumes:
+    - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

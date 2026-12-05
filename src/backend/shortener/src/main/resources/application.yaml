@@ -1,0 +1,17 @@
+spring.application.name: shortener
+spring.profiles.default: local
+
+spring.datasource:
+  url: placeholder
+  username: placeholder
+  password: placeholder
+
+---
+spring.config.activate.on-profile: local
+spring.config.import: optional:file:../../../.env[.properties]
+
+
+spring.datasource:
+  url: jdbc:postgresql://localhost:5432/${SHORTENER_DB_NAME}
+  username: ${SHORTENER_DB_USER}
+  password: ${SHORTENER_DB_PASSWORD}
