@@ -13,6 +13,9 @@ spring-starter-flyway   = { module = "org.springframework.boot:spring-boot-start
 postgresql                 = { module = "org.postgresql:postgresql" }
 flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 
+# Observability (version managed by Spring Boot BOM)
+micrometer-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
+
 # Lombok (version managed by Spring Boot BOM)
 lombok = { module = "org.projectlombok:lombok" }
 

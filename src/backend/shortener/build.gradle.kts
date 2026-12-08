@@ -22,6 +22,7 @@ dependencies {
     implementation(libs.spring.starter.webmvc)
     implementation(libs.bundles.persistence)
     runtimeOnly(libs.postgresql)
+    runtimeOnly(libs.micrometer.prometheus)
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)
 
