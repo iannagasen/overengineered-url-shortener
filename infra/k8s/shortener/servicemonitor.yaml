@@ -1,0 +1,17 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: shortener
+  labels:
+    # match the created helm release name
+    # you can check via `helm list -n observability`
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      # the service label you want to match
+      app.kubernetes.io/name: shortener
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 15s

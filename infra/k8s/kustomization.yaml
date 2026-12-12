@@ -4,7 +4,10 @@ namespace: url-shortener
 
 resources:
   - namespace.yaml
+
   - postgres/service.yaml
   - postgres/statefulset.yaml
+
   - shortener/deployment.yaml
   - shortener/service.yaml
+  - shortener/servicemonitor.yaml
