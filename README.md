@@ -95,6 +95,36 @@ Delete everything:
 kind delete cluster --name url-shortener
 ```
 
+## Monitoring (Prometheus + Grafana)
+
+Requires [Helm](https://helm.sh/) (see [docs/guides/helm.md](docs/guides/helm.md)) and the kind cluster above.
+
+1. Install the monitoring stack:
+
+```sh
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+  -n observability --create-namespace \
+  -f infra/observability/kube-prometheus-stack-values.yaml
+kubectl get pods -n observability                      # check: Running
+```
+
+2. Open Prometheus at http://localhost:9090:
+
+```sh
+kubectl port-forward -n observability svc/monitoring-kube-prometheus-prometheus 9090:9090
+```
+
+3. Open Grafana at http://localhost:3000 (user `admin`):
+
+```sh
+kubectl get secret -n observability monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
+kubectl port-forward -n observability svc/monitoring-grafana 3000:80
+```
+
+Service names depend on the release name (`monitoring`); list them with `kubectl get svc -n observability`.
+
 ## Tests
 
 ```sh

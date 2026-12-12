@@ -1,0 +1,8 @@
+# Settings for the kube-prometheus-stack Helm chart.
+#   Release:   monitoring
+#   Namespace: observability
+#   Install:   see README, "Monitoring (Prometheus + Grafana)"
+#
+# Empty for now: the chart's defaults are used.
+# All defaults: helm show values prometheus-community/kube-prometheus-stack
+# Add settings here (not with --set) so they live in git.
