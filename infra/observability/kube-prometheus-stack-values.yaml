@@ -3,6 +3,37 @@
 #   Namespace: observability
 #   Install:   see README, "Monitoring (Prometheus + Grafana)"
 #
-# Empty for now: the chart's defaults are used.
+# Only the settings we change; everything else is the chart's default.
 # All defaults: helm show values prometheus-community/kube-prometheus-stack
 # Add settings here (not with --set) so they live in git.
+
+prometheus:
+  prometheusSpec:
+    # Delete data older than 7 days, or when it uses more than 4GB, whichever comes first.
+    # retentionSize must stay below the volume size, or the disk fills up and Prometheus fails.
+    retention: 7d
+    retentionSize: 4GB
+    # Persistent volume, so metrics survive a Prometheus restart (default: emptyDir, lost on restart).
+    # No storageClassName: uses the cluster's default class (kind: "standard").
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 5Gi
+
+# Control-plane components. Disabled: kind binds their metrics to 127.0.0.1 inside the node,
+# so Prometheus (connecting to the node IP) gets "connection refused": always DOWN, alerts
+# always firing. Apps, nodes and pods are still monitored.
+kubeControllerManager:
+  enabled: false
+
+kubeEtcd:
+  enabled: false
+
+kubeScheduler:
+  enabled: false
+
+kubeProxy:
+  enabled: false
