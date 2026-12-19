@@ -1,0 +1,71 @@
+# Local dev loop on kind: build -> load image into kind -> deploy -> port-forward -> stream logs.
+#   Once:  ./scripts/cluster-up.sh         (kind cluster + monitoring)
+#   Loop:  skaffold dev --port-forward     (Ctrl+C removes what it deployed; data volumes are kept)
+#
+# One config (module) per component; a new service gets its own config that `requires` what it needs.
+# Guide: docs/guides/skaffold.md
+
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: postgres
+manifests:
+  kustomize:
+    paths: [infra/k8s/postgres]
+deploy:
+  kubectl:
+    hooks:
+      before:
+        # Namespace + Secret from .env, created outside the manifests on purpose:
+        # Skaffold deletes what it deploys on exit, and deleting the namespace would delete the Postgres volume.
+        - host:
+            command: ["./scripts/create-dev-secret.sh"]
+
+---
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: shortener
+requires:
+  - configs: [postgres]
+build:
+  # Tag = hash of the inputs below: no change, no new image, no restart
+  tagPolicy:
+    inputDigest: {}
+  artifacts:
+    # Replaces `image: shortener:dev` in the manifests with the freshly built tag
+    - image: shortener
+      custom:
+        buildCommand: ./scripts/build-shortener-image.sh
+        dependencies:
+          # Rebuild only when these change (tests don't)
+          paths:
+            - src/backend/shortener/src/main/**
+            - src/backend/shortener/build.gradle.kts
+            - src/backend/shortener/Dockerfile
+            - gradle/libs.versions.toml
+            - settings.gradle.kts
+manifests:
+  kustomize:
+    paths: [infra/k8s/shortener]
+deploy:
+  kubectl: {}
+  # Spring Boot + Flyway need time; the startupProbe allows 60s
+  statusCheckDeadlineSeconds: 180
+portForward:
+  - resourceType: service
+    resourceName: shortener
+    namespace: url-shortener
+    port: 8080
+    localPort: 8081
+  # Monitoring is installed by cluster-up.sh, forwarded here so the loop gives you everything
+  - resourceType: service
+    resourceName: monitoring-kube-prometheus-prometheus
+    namespace: observability
+    port: 9090
+    localPort: 9090
+  - resourceType: service
+    resourceName: monitoring-grafana
+    namespace: observability
+    port: 80
+    localPort: 3000

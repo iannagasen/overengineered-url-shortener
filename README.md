@@ -36,58 +36,44 @@ docker compose up -d postgres
 
 ## Run on Kubernetes (kind)
 
-Requires [kind](https://kind.sigs.k8s.io/) and `kubectl`. Manifests live in `infra/k8s` (Kustomize), namespace `url-shortener`.
+Requires [kind](https://kind.sigs.k8s.io/), `kubectl`, [Helm](https://helm.sh/) and [Skaffold](https://skaffold.dev/docs/install/), plus `.env` (see [Setup](#setup)).
+Manifests live in `infra/k8s` (Kustomize), namespace `url-shortener`. Guide: [docs/guides/skaffold.md](docs/guides/skaffold.md).
 
-1. Create the cluster:
+1. Create the cluster and install monitoring (once; safe to rerun):
 
 ```sh
-kind create cluster --config infra/kind/cluster.yaml
-kubectl get nodes                                      # check: Ready
+./scripts/cluster-up.sh
 ```
 
-2. Build the image and load it into kind:
+2. Start the dev loop: builds, deploys, port-forwards, streams logs, and redeploys on every code change:
 
 ```sh
-./gradlew :shortener:bootJar
-docker build -f src/backend/shortener/Dockerfile -t shortener:dev .
-kind load docker-image shortener:dev --name url-shortener
+skaffold dev --port-forward
 ```
 
-3. Create the namespace and the Postgres Secret from `.env` (see [Setup](#setup)):
+| What | URL |
+|---|---|
+| Shortener | http://localhost:8081 |
+| Prometheus | http://localhost:9090 |
+| Grafana (user `admin`) | http://localhost:3000 |
+
+Grafana password:
 
 ```sh
-kubectl apply -f infra/k8s/namespace.yaml
-kubectl create secret generic postgres-secret --from-env-file=.env -n url-shortener \
-  --dry-run=client -o yaml | kubectl apply -f -
+kubectl get secret -n observability monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 ```
 
-4. Deploy:
+Test it, or send random traffic for the graphs:
 
 ```sh
-kubectl apply -k infra/k8s
-kubectl get pods -n url-shortener                      # check: Running
-```
-
-5. Access and test:
-
-```sh
-kubectl port-forward -n url-shortener svc/shortener 8081:8080
 SHORTENER_BASE_URL=http://localhost:8081 ./e2e_test.sh
+./scripts/generate-traffic.sh 60
 ```
 
 > `e2e_test.sh` first checks the Docker Compose Postgres; those two checks fail when compose isn't running.
 
-Optional: make `url-shortener` the default namespace, so `-n url-shortener` can be left out:
-
-```sh
-kubectl config set-context --current --namespace=url-shortener
-```
-
-After a code change, repeat step 2, then:
-
-```sh
-kubectl rollout restart deployment/shortener -n url-shortener
-```
+`Ctrl+C` stops the loop and removes the app; the Postgres data and the monitoring stack stay.
+`skaffold run` deploys once without watching.
 
 Delete everything:
 
@@ -95,35 +81,38 @@ Delete everything:
 kind delete cluster --name url-shortener
 ```
 
-## Monitoring (Prometheus + Grafana)
+<details>
+<summary>Manual steps (without Skaffold)</summary>
 
-Requires [Helm](https://helm.sh/) (see [docs/guides/helm.md](docs/guides/helm.md)) and the kind cluster above.
+```sh
+kind create cluster --config infra/kind/cluster.yaml
 
-1. Install the monitoring stack:
+# Image
+IMAGE=shortener:dev ./scripts/build-shortener-image.sh
+kind load docker-image shortener:dev --name url-shortener
+
+# Namespace + Postgres Secret from .env, then everything else
+./scripts/create-dev-secret.sh
+kubectl apply -k infra/k8s
+
+# Access
+kubectl port-forward -n url-shortener svc/shortener 8081:8080
+
+# After a code change: rebuild + load the image, then
+kubectl rollout restart deployment/shortener -n url-shortener
+```
+
+Monitoring by hand (what `cluster-up.sh` does; Helm basics: [docs/guides/helm.md](docs/guides/helm.md)):
 
 ```sh
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
-helm repo update
-helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
-  -n observability --create-namespace \
-  -f infra/observability/kube-prometheus-stack-values.yaml
-kubectl get pods -n observability                      # check: Running
-```
-
-2. Open Prometheus at http://localhost:9090:
-
-```sh
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --version 94.5.0 \
+  -n observability --create-namespace -f infra/observability/kube-prometheus-stack-values.yaml
 kubectl port-forward -n observability svc/monitoring-kube-prometheus-prometheus 9090:9090
-```
-
-3. Open Grafana at http://localhost:3000 (user `admin`):
-
-```sh
-kubectl get secret -n observability monitoring-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 kubectl port-forward -n observability svc/monitoring-grafana 3000:80
 ```
 
-Service names depend on the release name (`monitoring`); list them with `kubectl get svc -n observability`.
+</details>
 
 ## Tests
 

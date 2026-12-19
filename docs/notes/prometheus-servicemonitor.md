@@ -52,6 +52,8 @@ The pod was still running the old image, so `/actuator/prometheus` didn't exist.
 ./scripts/redeploy-shortener.sh
 ```
 
+> Later replaced by Skaffold: `skaffold dev` rebuilds and redeploys on every change.
+
 Check from outside the pod (through the API server's Service proxy):
 
 ```sh
