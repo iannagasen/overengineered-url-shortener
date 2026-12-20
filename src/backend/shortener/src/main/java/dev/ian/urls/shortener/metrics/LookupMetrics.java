@@ -16,12 +16,12 @@ public class LookupMetrics {
    public LookupMetrics( MeterRegistry registry ) {
       this.foundLookupsCounter = Counter.builder( LOOKUPS_METER_NAME )
          .tags( "outcome", "found" )
-         .description( "number of lookups found" )
+         .description( "short code lookups, by outcome" )
          .register( registry );
 
       this.notFoundLookupsCounter = Counter.builder( LOOKUPS_METER_NAME )
          .tags( "outcome", "not_found" )
-         .description( "number of lookups found" )
+         .description( "short code lookups, by outcome" )
          .register( registry );
    }
 
@@ -31,7 +31,7 @@ public class LookupMetrics {
    }
 
    @EventListener
-   public void lookupNotFound( Events.LookupNotFound e ) {
+   void lookupNotFound( Events.LookupNotFound e ) {
       notFoundLookupsCounter.increment();
    }
 }

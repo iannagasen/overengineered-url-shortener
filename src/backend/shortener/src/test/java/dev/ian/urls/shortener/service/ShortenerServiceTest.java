@@ -106,6 +106,8 @@ class ShortenerServiceTest {
       when( repository.findByCode( "abc1234" ) ).thenReturn( Optional.of( link ) );
 
       assertThat( sut.resolve( "abc1234" ) ).contains( link );
+      verify( events ).publishEvent( new Events.LookupFound() );
+      verify( events, never() ).publishEvent( any( Events.LookupNotFound.class ) );
    }
 
    @Test
@@ -113,5 +115,7 @@ class ShortenerServiceTest {
       when( repository.findByCode( "missing" ) ).thenReturn( Optional.empty() );
 
       assertThat( sut.resolve( "missing" ) ).isEmpty();
+      verify( events ).publishEvent( new Events.LookupNotFound() );
+      verify( events, never() ).publishEvent( any( Events.LookupFound.class ) );
    }
 }
