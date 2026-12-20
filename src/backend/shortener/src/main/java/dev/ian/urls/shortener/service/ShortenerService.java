@@ -1,6 +1,7 @@
 package dev.ian.urls.shortener.service;
 
 import dev.ian.urls.shortener.domain.ShortLink;
+import dev.ian.urls.shortener.domain.UrlValidator;
 import dev.ian.urls.shortener.metrics.Events;
 import dev.ian.urls.shortener.persistence.ShortLinkEntity;
 import dev.ian.urls.shortener.persistence.ShortLinkRepository;
@@ -9,7 +10,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -32,7 +32,10 @@ public class ShortenerService {
 
    @Transactional
    public ShortLink shorten( String originalUrl ) {
-      validate( originalUrl );
+      UrlValidator.validate( originalUrl ).ifPresent( reason -> {
+         events.publishEvent( new Events.UrlRejected( reason ) );
+         throw new IllegalArgumentException( "Invalid URL: " + reason );
+      } );
 
       var shortenLink = Stream.generate( this::generateCode )
          .limit( MAX_ATTEMPTS )
@@ -41,7 +44,7 @@ public class ShortenerService {
          .map( code -> saveShortLink( code, originalUrl ) )
          .orElseThrow( () -> new IllegalStateException( "Could not generate a unique code after " + MAX_ATTEMPTS + " attempts" ) );
 
-      events.publishEvent( new Events.LinkPersisted( shortenLink.code() ) );
+      events.publishEvent( new Events.LinkPersisted() );
 
       return shortenLink;
    }
@@ -53,22 +56,6 @@ public class ShortenerService {
       events.publishEvent( link.isPresent() ? new Events.LookupFound() : new Events.LookupNotFound() );
 
       return link;
-   }
-
-   private void validate( String url ) {
-      if ( url == null || url.isBlank() ) {
-         throw new IllegalArgumentException( "URL must not be blank" );
-      }
-      URI uri;
-      try {
-         uri = URI.create( url );
-      } catch ( IllegalArgumentException e ) {
-         throw new IllegalArgumentException( "Invalid URL: " + url, e );
-      }
-      String scheme = uri.getScheme();
-      if ( !( "http".equalsIgnoreCase( scheme ) || "https".equalsIgnoreCase( scheme ) ) || uri.getHost() == null ) {
-         throw new IllegalArgumentException( "URL must be an absolute http(s) URL: " + url );
-      }
    }
 
    private String generateCode() {

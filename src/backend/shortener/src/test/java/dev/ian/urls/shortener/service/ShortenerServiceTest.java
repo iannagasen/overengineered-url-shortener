@@ -1,5 +1,6 @@
 package dev.ian.urls.shortener.service;
 
+import dev.ian.urls.shortener.domain.InvalidUrlReason;
 import dev.ian.urls.shortener.domain.ShortLink;
 import dev.ian.urls.shortener.metrics.Events;
 import dev.ian.urls.shortener.persistence.ShortLinkEntity;
@@ -7,8 +8,7 @@ import dev.ian.urls.shortener.persistence.ShortLinkRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -53,7 +53,7 @@ class ShortenerServiceTest {
       // Assert
       ArgumentCaptor< ShortLinkEntity > saved = ArgumentCaptor.forClass( ShortLinkEntity.class );
       verify( repository ).save( saved.capture() );
-      verify( events ).publishEvent( new Events.LinkPersisted( saved.getValue().getCode() ) );
+      verify( events ).publishEvent( new Events.LinkPersisted() );
 
       assertThat( result.code() ).matches( SEVEN_ALPHANUMERIC );
       assertThat( result.originalUrl() ).isEqualTo( URL );
@@ -90,13 +90,20 @@ class ShortenerServiceTest {
       verify( events, never() ).publishEvent( any( Events.LinkPersisted.class ) );
    }
 
+   // One URL per reason: the full classification is covered in UrlValidatorTest
    @ParameterizedTest
-   @NullAndEmptySource
-   @ValueSource( strings = { "  ", "not a url", "ftp://example.com", "example.com", "https://", "/relative/path" } )
-   void testShorten_givenInvalidUrls_thenReject( String url ) {
+   @CsvSource( textBlock = """
+      ,                    BLANK
+      'not a url',         MALFORMED
+      'example.com',       MISSING_SCHEME
+      'ftp://example.com', UNSUPPORTED_SCHEME
+      'https:example.com', INVALID_HOST
+      """ )
+   void testShorten_givenInvalidUrl_thenRejectAndPublishReason( String url, InvalidUrlReason expected ) {
       // Execute and Assert
       assertThatThrownBy( () -> sut.shorten( url ) ).isInstanceOf( IllegalArgumentException.class );
       verify( repository, never() ).save( any() );
+      verify( events ).publishEvent( new Events.UrlRejected( expected ) );
       verify( events, never() ).publishEvent( any( Events.LinkPersisted.class ) );
    }
 

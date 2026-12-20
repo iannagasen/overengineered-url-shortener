@@ -27,8 +27,8 @@ class PersistedLinkMetricsTest {
 
    @Test
    void testOnLinkPersisted_givenTwoEvents_thenCountsTwo() {
-      persistedLinkMetrics.onLinkPersisted( new Events.LinkPersisted( "123456" ) );
-      persistedLinkMetrics.onLinkPersisted( new Events.LinkPersisted( "abcdef" ) );
+      persistedLinkMetrics.onLinkPersisted( new Events.LinkPersisted() );
+      persistedLinkMetrics.onLinkPersisted( new Events.LinkPersisted() );
 
       assertThat( registry.get( PERSISTED_LINKS_COUNTER ).counter().count() )
          .isEqualTo( 2.0 );

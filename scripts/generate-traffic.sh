@@ -28,9 +28,22 @@ create() {
   [[ -n "$location" ]] && codes+=("${location##*/}")
 }
 
+# Request bodies with invalid URLs, at least one per rejection reason
+invalid_bodies=(
+  '{"url":null}'                    # blank
+  '{"url":"   "}'                   # blank
+  '{"url":"not a url"}'             # malformed
+  '{"url":"https://"}'              # malformed
+  '{"url":"example.com"}'           # missing_scheme
+  '{"url":"ftp://example.com"}'     # unsupported_scheme
+  '{"url":"javascript:alert(1)"}'   # unsupported_scheme
+  '{"url":"http://exa_mple.com"}'   # invalid_host
+)
+
 create_invalid() {
+  local body="${invalid_bodies[RANDOM % ${#invalid_bodies[@]}]}"
   record "POST $(curl -s -o /dev/null -w '%{http_code}' -X POST "${BASE_URL}/api/links" \
-    -H 'Content-Type: application/json' -d '{"url":"not-a-url"}')"
+    -H 'Content-Type: application/json' -d "$body")"
 }
 
 resolve() {
@@ -43,9 +56,9 @@ end=$(( SECONDS + DURATION ))
 while (( SECONDS < end )); do
   roll=$(( RANDOM % 100 ))
   if   (( roll < 20 || ${#codes[@]} == 0 )); then create                                    # 20% create   → 201
-  elif (( roll < 80 ));                     then resolve "${codes[RANDOM % ${#codes[@]}]}" # 60% redirect → 302
-  elif (( roll < 95 ));                     then resolve "missing${RANDOM}"                # 15% unknown  → 404
-  else                                           create_invalid                           #  5% bad url  → 400
+  elif (( roll < 75 ));                     then resolve "${codes[RANDOM % ${#codes[@]}]}" # 55% redirect → 302
+  elif (( roll < 90 ));                     then resolve "missing${RANDOM}"                # 15% unknown  → 404
+  else                                           create_invalid                           # 10% bad url  → 400
   fi
   sleep "0.0$(( RANDOM % 10 ))"
 done
