@@ -15,6 +15,8 @@ flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql
 
 # Observability (version managed by Spring Boot BOM)
 micrometer-prometheus = { module = "io.micrometer:micrometer-registry-prometheus" }
+# AspectJ runtime for annotation aspects like @Observed (Boot 4 name for the old AOP starter)
+spring-starter-aspectj = { module = "org.springframework.boot:spring-boot-starter-aspectj" }
 
 # Lombok (version managed by Spring Boot BOM)
 lombok = { module = "org.projectlombok:lombok" }

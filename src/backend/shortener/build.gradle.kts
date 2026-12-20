@@ -23,6 +23,10 @@ dependencies {
     implementation(libs.bundles.persistence)
     runtimeOnly(libs.postgresql)
     runtimeOnly(libs.micrometer.prometheus)
+    // @Observed only works if AspectJ is on the classpath. data-jpa already pulls in
+    // aspectjweaver by accident, but declaring it here means removing JPA can't silently
+    // turn off the observability annotations.
+    implementation(libs.spring.starter.aspectj)
     compileOnly(libs.lombok)
     annotationProcessor(libs.lombok)
 

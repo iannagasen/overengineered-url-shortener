@@ -9,6 +9,8 @@ spring.datasource:
 # Metrics for Prometheus at /actuator/prometheus
 management:
   endpoints.web.exposure.include: health,prometheus
+  # Registers the aspects that make @Observed, @Timed and @Counted work on Spring beans
+  observations.annotations.enabled: true
   metrics:
     tags.application: ${spring.application.name}
     # Histogram buckets so Prometheus can compute latency percentiles (histogram_quantile)
