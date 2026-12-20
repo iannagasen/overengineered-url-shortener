@@ -58,7 +58,7 @@ The platform goal is not "add Prometheus to a service" but "every service gets m
 | 3 | changes running on the cluster in seconds | **Dev loop**: Skaffold ([0003](decisions/0003-dev-loop-skaffold.md)) | ✅ Done |
 | 4 | every change built, tested and packaged automatically | **CI**: GitHub Actions, then Azure Pipelines; image tags, registry; dependency + image scanning ([0004](decisions/0004-ci-github-actions.md)) | ⏭ Next |
 | 5 | a second service: analytics counts clicks via events | Kafka on Kubernetes (Strimzi), service-to-service config | Planned |
-| 6 | to know why a request was slow across services | **Observability**: OpenTelemetry, distributed tracing over REST + Kafka, logs (Loki), alerting | Planned |
+| 6 | to know why a request was slow across services | **Observability**: OpenTelemetry Collector (OTLP), distributed tracing over REST + Kafka (Tempo), logs (Loki), alerting. Code keeps the Micrometer API; `spring-boot-starter-opentelemetry` switches the export to OTLP | Planned |
 | 7 | one public entry point instead of port-forwards | Gateway service, Gateway API, TLS (Cloudflare Tunnel for the outside) | Planned |
 | 8 | deploys without anyone running `kubectl` | **CD**: Argo CD (GitOps), environments via Kustomize overlays | Planned |
 | 9 | services to trust only each other | **Security**: NetworkPolicies, pod security, secrets management, admission policies | Planned |

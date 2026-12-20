@@ -28,6 +28,7 @@ The shortener runs on kind, but there's no way to see if it's healthy, slow or f
 | Elastic stack (ECK) | logs and search first, metrics second; needs several GB of RAM. Possible later for logs |
 | Grafana + Loki + Tempo | not instead of Prometheus but next to it: logs and traces are planned (roadmap) |
 | Plain Prometheus chart | no Operator, no ServiceMonitors, no dashboards: more manual work |
+| OpenTelemetry API instead of Micrometer | Spring's built-in metrics use Micrometer, and Boot's own OTel starter is Micrometer underneath. Plan: keep Micrometer in code, later export via OTLP to an OTel Collector and add tracing (roadmap row 6) |
 
 ## Consequences
 
