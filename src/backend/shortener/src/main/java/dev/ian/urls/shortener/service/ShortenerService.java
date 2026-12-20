@@ -1,9 +1,11 @@
 package dev.ian.urls.shortener.service;
 
 import dev.ian.urls.shortener.domain.ShortLink;
+import dev.ian.urls.shortener.metrics.Events;
 import dev.ian.urls.shortener.persistence.ShortLinkEntity;
 import dev.ian.urls.shortener.persistence.ShortLinkRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,8 +14,6 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Optional;
-import java.util.function.Predicate;
-import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.util.function.Predicate.not;
@@ -28,22 +28,31 @@ public class ShortenerService {
 
    private final ShortLinkRepository repository;
    private final SecureRandom random = new SecureRandom();
+   private final ApplicationEventPublisher events;
 
    @Transactional
    public ShortLink shorten( String originalUrl ) {
       validate( originalUrl );
 
-      return Stream.generate( this::generateCode )
+      var shortenLink = Stream.generate( this::generateCode )
          .limit( MAX_ATTEMPTS )
          .filter( not( repository::existsByCode ) )
          .findFirst()
          .map( code -> saveShortLink( code, originalUrl ) )
          .orElseThrow( () -> new IllegalStateException( "Could not generate a unique code after " + MAX_ATTEMPTS + " attempts" ) );
+
+      events.publishEvent( new Events.LinkPersisted( shortenLink.code() ) );
+
+      return shortenLink;
    }
 
    @Transactional( readOnly = true )
    public Optional< ShortLink > resolve( String code ) {
-      return repository.findByCode( code );
+      var link = repository.findByCode( code );
+
+      events.publishEvent( link.isPresent() ? new Events.LookupFound() : new Events.LookupNotFound() );
+
+      return link;
    }
 
    private void validate( String url ) {

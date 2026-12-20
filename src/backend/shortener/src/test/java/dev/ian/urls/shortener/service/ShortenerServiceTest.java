@@ -1,6 +1,7 @@
 package dev.ian.urls.shortener.service;
 
 import dev.ian.urls.shortener.domain.ShortLink;
+import dev.ian.urls.shortener.metrics.Events;
 import dev.ian.urls.shortener.persistence.ShortLinkEntity;
 import dev.ian.urls.shortener.persistence.ShortLinkRepository;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -34,6 +36,9 @@ class ShortenerServiceTest {
    @Mock
    private ShortLinkRepository repository;
 
+   @Mock
+   private ApplicationEventPublisher events;
+
    private static final String URL = "https://example.com/some/long/path?q=1";
    private static final String SEVEN_ALPHANUMERIC = "[0-9A-Za-z]{7}";
 
@@ -48,6 +53,7 @@ class ShortenerServiceTest {
       // Assert
       ArgumentCaptor< ShortLinkEntity > saved = ArgumentCaptor.forClass( ShortLinkEntity.class );
       verify( repository ).save( saved.capture() );
+      verify( events ).publishEvent( new Events.LinkPersisted( saved.getValue().getCode() ) );
 
       assertThat( result.code() ).matches( SEVEN_ALPHANUMERIC );
       assertThat( result.originalUrl() ).isEqualTo( URL );
@@ -68,7 +74,8 @@ class ShortenerServiceTest {
 
       // Assert
       verify( repository, times( 3 ) ).existsByCode( anyString() );
-      verify( repository ).save( any() );
+      verify( repository, times( 1 ) ).save( any() );
+      verify( events, times( 1 ) ).publishEvent( any( Events.LinkPersisted.class ) );
    }
 
    @Test
@@ -80,6 +87,7 @@ class ShortenerServiceTest {
       assertThatThrownBy( () -> sut.shorten( URL ) ).isInstanceOf( IllegalStateException.class );
       verify( repository, times( 5 ) ).existsByCode( anyString() );
       verify( repository, never() ).save( any() );
+      verify( events, never() ).publishEvent( any( Events.LinkPersisted.class ) );
    }
 
    @ParameterizedTest
@@ -89,6 +97,7 @@ class ShortenerServiceTest {
       // Execute and Assert
       assertThatThrownBy( () -> sut.shorten( url ) ).isInstanceOf( IllegalArgumentException.class );
       verify( repository, never() ).save( any() );
+      verify( events, never() ).publishEvent( any( Events.LinkPersisted.class ) );
    }
 
    @Test
