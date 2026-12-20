@@ -6,3 +6,13 @@ resources:
   - deployment.yaml
   - service.yaml
   - servicemonitor.yaml
+configMapGenerator:
+  - name: shortener-dashboard
+    files:
+      - dashboards/shortener.json
+    options:
+      labels:
+        # Grafana's sidecar loads every ConfigMap with this label (kube-prometheus-stack default)
+        grafana_dashboard: "1"
+      # Stable name: Grafana finds it by label, nothing references the name
+      disableNameSuffixHash: true

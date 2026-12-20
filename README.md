@@ -36,8 +36,10 @@ docker compose up -d postgres
 
 ## Run on Kubernetes (kind)
 
-Requires [kind](https://kind.sigs.k8s.io/), `kubectl`, [Helm](https://helm.sh/) and [Skaffold](https://skaffold.dev/docs/install/), plus `.env` (see [Setup](#setup)).
-Manifests live in `infra/k8s` (Kustomize), namespace `url-shortener`. Guide: [docs/guides/skaffold.md](docs/guides/skaffold.md).
+Requires [kind](https://kind.sigs.k8s.io/), `kubectl`, [Helm](https://helm.sh/)
+and [Skaffold](https://skaffold.dev/docs/install/), plus `.env` (see [Setup](#setup)).
+Manifests live in `infra/k8s` (Kustomize), namespace `url-shortener`.
+Guide: [docs/guides/skaffold.md](docs/guides/skaffold.md).
 
 1. Create the cluster and install monitoring (once; safe to rerun):
 
@@ -51,11 +53,11 @@ Manifests live in `infra/k8s` (Kustomize), namespace `url-shortener`. Guide: [do
 skaffold dev --port-forward
 ```
 
-| What | URL |
-|---|---|
-| Shortener | http://localhost:8081 |
-| Prometheus | http://localhost:9090 |
-| Grafana (user `admin`) | http://localhost:3000 |
+| What                   | URL                   |
+|------------------------|-----------------------|
+| Shortener              | http://localhost:8081 |
+| Prometheus             | http://localhost:9090 |
+| Grafana (user `admin`) | http://localhost:3001 |
 
 Grafana password:
 
@@ -109,7 +111,7 @@ helm repo add prometheus-community https://prometheus-community.github.io/helm-c
 helm upgrade --install monitoring prometheus-community/kube-prometheus-stack --version 94.5.0 \
   -n observability --create-namespace -f infra/observability/kube-prometheus-stack-values.yaml
 kubectl port-forward -n observability svc/monitoring-kube-prometheus-prometheus 9090:9090
-kubectl port-forward -n observability svc/monitoring-grafana 3000:80
+kubectl port-forward -n observability svc/monitoring-grafana 3001:80
 ```
 
 </details>

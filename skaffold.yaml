@@ -11,7 +11,7 @@ metadata:
   name: postgres
 manifests:
   kustomize:
-    paths: [infra/k8s/postgres]
+    paths: [ infra/k8s/postgres ]
 deploy:
   kubectl:
     hooks:
@@ -19,7 +19,7 @@ deploy:
         # Namespace + Secret from .env, created outside the manifests on purpose:
         # Skaffold deletes what it deploys on exit, and deleting the namespace would delete the Postgres volume.
         - host:
-            command: ["./scripts/create-dev-secret.sh"]
+            command: [ "./scripts/create-dev-secret.sh" ]
 
 ---
 apiVersion: skaffold/v4beta11
@@ -27,11 +27,11 @@ kind: Config
 metadata:
   name: shortener
 requires:
-  - configs: [postgres]
+  - configs: [ postgres ]
 build:
   # Tag = hash of the inputs below: no change, no new image, no restart
   tagPolicy:
-    inputDigest: {}
+    inputDigest: { }
   artifacts:
     # Replaces `image: shortener:dev` in the manifests with the freshly built tag
     - image: shortener
@@ -47,9 +47,9 @@ build:
             - settings.gradle.kts
 manifests:
   kustomize:
-    paths: [infra/k8s/shortener]
+    paths: [ infra/k8s/shortener ]
 deploy:
-  kubectl: {}
+  kubectl: { }
   # Spring Boot + Flyway need time; the startupProbe allows 60s
   statusCheckDeadlineSeconds: 180
 portForward:
@@ -68,4 +68,14 @@ portForward:
     resourceName: monitoring-grafana
     namespace: observability
     port: 80
-    localPort: 3000
+    localPort: 3001
+profiles:
+  # Opt-in experiment: adds a permanently DOWN shortener pod, to test monitoring.
+  #   skaffold dev --port-forward -p broken-pod --status-check=false
+  # --status-check=false is needed: the broken pod never becomes ready, so Skaffold would wait
+  # 180s and fail. (deploy.statusCheck: false in the profile is ignored with multiple configs.)
+  - name: broken-pod
+    patches:
+      - op: add
+        path: /manifests/rawYaml
+        value: [ infra/k8s/experiments/shortener-broken.yaml ]
