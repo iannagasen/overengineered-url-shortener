@@ -1,0 +1,47 @@
+# Experiment: a shortener pod that is permanently DOWN, to test monitoring.
+# Not part of infra/k8s/kustomization.yaml on purpose: apply it by hand, delete it when done.
+#   skaffold dev --port-forward -p broken-pod --status-check=false   (Ctrl+C removes it)
+# or by hand:
+#   kubectl apply -f infra/k8s/experiments/shortener-broken.yaml
+#   kubectl delete -f infra/k8s/experiments/shortener-broken.yaml
+#
+# Same app label as the real shortener, so the Service and ServiceMonitor include it.
+# It never listens on 8080: never ready (no user traffic), but scraped as up=0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shortener-broken
+  namespace: url-shortener
+  labels:
+    app.kubernetes.io/name: shortener-broken
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shortener
+      variant: broken
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shortener   # matched by the shortener Service
+        variant: broken                     # makes this Deployment's selector unique
+    spec:
+      containers:
+        - name: shortener
+          image: busybox:1.37
+          # Runs forever without crashing, but nothing listens on 8080
+          command: ["sleep", "infinity"]
+          ports:
+            - name: http                    # the Service's targetPort refers to this name
+              containerPort: 8080
+          readinessProbe:                   # always fails → never gets user traffic
+            httpGet:
+              port: http
+              path: /actuator/health/readiness
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 32Mi

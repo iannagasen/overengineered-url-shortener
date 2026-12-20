@@ -22,6 +22,7 @@ skaffold version
 | `skaffold render` | print the final manifests (image tags filled in), deploy nothing |
 | `skaffold build` | only build the images |
 | `skaffold dev -m shortener` | only that module (+ what it `requires`) |
+| `skaffold dev --port-forward -p broken-pod --status-check=false` | with a **profile**: adds a permanently DOWN shortener pod (`infra/k8s/experiments/`) to test monitoring. The flag stops Skaffold from waiting for a pod that is never ready. `Ctrl+C` removes it too |
 
 ## How it's set up
 
