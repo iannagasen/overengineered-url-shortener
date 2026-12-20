@@ -1,11 +1,27 @@
-# 0001 — Kubernetes deployment
+# 0001: Kubernetes deployment
 
-- **Status:** Proposed
-- **Date:** 2026-12-06
+- **Status:** Accepted
+- **Date:** 2026-12-06 (proposed), 2026-12-19 (accepted)
 
 ## Context
 
 The shortener runs locally via Docker Compose (Postgres + app). We want to run it on Kubernetes, starting with a local cluster, in a way that can grow into real environments later.
+
+## Decision (as built)
+
+| Concern | Decided | Differs from the proposal below |
+|---|---|---|
+| Local cluster | kind | no |
+| Manifests | Kustomize, one Kustomization per component (`infra/k8s/postgres`, `infra/k8s/shortener`), composed by `infra/k8s/kustomization.yaml` | No `base/` + `overlays/` yet: added when a second environment exists |
+| Third-party software | Helm (kube-prometheus-stack) | Helm for installing others' charts; our own manifests stay Kustomize |
+| Postgres | StatefulSet (CloudNativePG later) | no |
+| Image into kind | Skaffold loads it (manually: `kind load docker-image`) | no |
+| Secrets | `scripts/create-dev-secret.sh` from `.env`, run as a Skaffold hook | Not `secretGenerator`: Kustomize can't read `.env` outside its folder |
+| Top-level folder | `infra/` | no |
+| Dev loop | Skaffold, see [0003](0003-dev-loop-skaffold.md) | no |
+| GitOps | Argo CD (later) | no |
+
+The proposal is kept below for context.
 
 ## Proposal
 
@@ -17,9 +33,9 @@ The shortener runs locally via Docker Compose (Postgres + app). We want to run i
 | Manifests | **Kustomize** | Built into `kubectl` (`kubectl apply -k`), plain YAML, `base/` + `overlays/` | **Helm**, if we need to publish charts or need heavy templating |
 | Postgres | **StatefulSet** first, then **CloudNativePG** | StatefulSet teaches the basics; CloudNativePG adds failover and backups | Avoid Bitnami charts (free images moved to a "legacy" repository in 2025) |
 | Image into kind | `kind load docker-image` | No registry needed; use a fixed tag, not `latest` | Local registry, once Tilt/Skaffold builds images |
-| External access | `kubectl port-forward`, then **Gateway API** (e.g. Envoy Gateway) | Gateway API replaces Ingress; ingress-nginx is being retired | — |
+| External access | `kubectl port-forward`, then **Gateway API** (e.g. Envoy Gateway) | Gateway API replaces Ingress; ingress-nginx is being retired | none |
 | Secrets | Kustomize `secretGenerator` from `.env` | No plain-text secrets committed | Sealed Secrets / External Secrets for real environments |
-| Dev loop | Later: **Tilt** or **Skaffold** | Rebuild and redeploy automatically on code change | — |
+| Dev loop | Later: **Tilt** or **Skaffold** | Rebuild and redeploy automatically on code change | none |
 
 ### Service discovery
 
@@ -103,10 +119,8 @@ In the cloud, Postgres would normally be the managed service; the StatefulSet th
 
 ## Open decisions
 
-- [ ] kind or Docker Desktop Kubernetes? *(proposed: kind)*
-- [ ] Kustomize or Helm? *(proposed: Kustomize)*
-- [ ] Postgres: plain StatefulSet first, or CloudNativePG directly? *(proposed: StatefulSet first)*
-- [ ] Top-level folder: `deploy/` or `infra/`? *(proposed: `infra/`, if Azure/AWS are on the roadmap)*
-- [ ] GitOps after phase 1: Argo CD or Flux? *(proposed: Argo CD, for its UI)*
-
-Once decided, update **Status** to *Accepted* and record the choices here.
+- [x] kind or Docker Desktop Kubernetes? **kind**
+- [x] Kustomize or Helm? **Kustomize** for our manifests, Helm for third-party charts
+- [x] Postgres: plain StatefulSet first, or CloudNativePG directly? **StatefulSet first**
+- [x] Top-level folder: `deploy/` or `infra/`? **`infra/`**
+- [x] GitOps after phase 1: Argo CD or Flux? **Argo CD**

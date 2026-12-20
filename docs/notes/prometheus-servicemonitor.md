@@ -246,7 +246,7 @@ histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{a
 ![p95 latency](../images/prometheus-p95-latency.png)
 
 - 95% of requests finish faster than this line. The unit is **seconds**: `8.000m` = 8 ms.
-- **~25 ms at 16:41**, then ~5–7 ms: the first requests after the restart are slow (JVM warm-up,
+- **~25 ms at 16:41**, then ~5-7 ms: the first requests after the restart are slow (JVM warm-up,
   JIT compiling, opening DB connections). After that, the app is fast.
 - The legend is `{}`: `sum by (le)` drops all labels except `le`, and `histogram_quantile`
   then drops `le`. One line for the whole app.

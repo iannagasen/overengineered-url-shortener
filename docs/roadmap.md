@@ -40,11 +40,11 @@ One Spring Boot link service grows into several microservices that talk over bot
 
 | Pillar | Question it answers for app teams | Tools here |
 |---|---|---|
-| Runtime | Where does my service run? | Docker, Kubernetes (kind), Kustomize |
-| Delivery | How does my code get there? | Azure Pipelines (CI), Argo CD (CD) |
+| Runtime | Where does my service run? | Docker, Kubernetes (kind), Kustomize, Helm |
+| Delivery | How does my code get there? | GitHub Actions, then Azure Pipelines (CI); Argo CD (CD) |
 | Observability | Is it healthy? Why is it slow or broken? | OpenTelemetry, Prometheus, Grafana, Loki, Tempo |
 | Security | Is it safe? Who may talk to whom? | Image/dependency scanning, pod hardening, NetworkPolicies, secrets management |
-| Developer experience | How fast can a team add a new service? | Templates, shared config, docs |
+| Developer experience | How fast can a team add a new service? | Skaffold, templates, shared config, docs |
 
 The platform goal is not "add Prometheus to a service" but "every service gets metrics, traces and secure defaults without its team doing anything".
 
@@ -54,18 +54,21 @@ The platform goal is not "add Prometheus to a service" but "every service gets m
 |---|---|---|---|
 | 0 | a working link service | Spring Boot, Postgres, Flyway, tests (unit + Testcontainers) | ✅ Done |
 | 1 | to run somewhere other than a laptop | Docker, Kubernetes basics, StatefulSet, Kustomize | ✅ Done |
-| 2 | every change built, tested and packaged automatically | **CI: Azure Pipelines**, image tags, registry; dependency + image scanning | ⏭ Next |
-| 3 | a second service: analytics counts clicks via events | Kafka on Kubernetes (Strimzi), service-to-service config | Planned |
-| 4 | to know why a request was slow across services | **Observability**: OpenTelemetry, distributed tracing over REST + Kafka, Grafana | Planned |
-| 5 | one public entry point instead of port-forwards | Gateway service, Gateway API, TLS | Planned |
-| 6 | deploys without anyone running `kubectl` | **CD**: Argo CD (GitOps), environments via Kustomize overlays | Planned |
-| 7 | services to trust only each other | **Security**: NetworkPolicies, pod security, secrets management, admission policies | Planned |
-| 8 | notifications triggered by events | Kafka at scale: retries, dead-letter topics, schemas | Planned |
-| 9 | to run in the cloud | Terraform, AKS or EKS, managed Postgres | Planned |
+| 2 | to show if it's healthy | **Metrics**: Micrometer, Prometheus, Grafana, Helm, ServiceMonitor, dashboards as code ([0002](decisions/0002-observability-metrics.md)) | ✅ Done |
+| 3 | changes running on the cluster in seconds | **Dev loop**: Skaffold ([0003](decisions/0003-dev-loop-skaffold.md)) | ✅ Done |
+| 4 | every change built, tested and packaged automatically | **CI**: GitHub Actions, then Azure Pipelines; image tags, registry; dependency + image scanning ([0004](decisions/0004-ci-github-actions.md)) | ⏭ Next |
+| 5 | a second service: analytics counts clicks via events | Kafka on Kubernetes (Strimzi), service-to-service config | Planned |
+| 6 | to know why a request was slow across services | **Observability**: OpenTelemetry, distributed tracing over REST + Kafka, logs (Loki), alerting | Planned |
+| 7 | one public entry point instead of port-forwards | Gateway service, Gateway API, TLS (Cloudflare Tunnel for the outside) | Planned |
+| 8 | deploys without anyone running `kubectl` | **CD**: Argo CD (GitOps), environments via Kustomize overlays | Planned |
+| 9 | services to trust only each other | **Security**: NetworkPolicies, pod security, secrets management, admission policies | Planned |
+| 10 | notifications triggered by events | Kafka at scale: retries, dead-letter topics, schemas | Planned |
+| 11 | to run in the cloud | Terraform, AKS or EKS, managed Postgres | Planned |
 
-Some topics start earlier than their row, in small form: scanning lands with CI (row 2), pod hardening and metrics apply to a single service already.
+Some topics start earlier than their row, in small form: metrics came before tracing (row 2 before 6), scanning lands with CI (row 4), pod hardening applies to a single service already.
 
 ## Related documents
 
 - [Decisions](decisions/): architecture decision records
-- [Guides](guides/): how things work, e.g. [Kustomize](guides/kustomize.md)
+- [Guides](guides/): how things work: [Kustomize](guides/kustomize.md), [Helm](guides/helm.md), [Skaffold](guides/skaffold.md), [PromQL](guides/promql.md)
+- [Notes](notes/): what I did and learned, step by step
