@@ -1,9 +1,5 @@
 name: CI
 
-# this job should only read code, so the token doesnt need anything more
-permissions:
-  contents: read
-
 on:
   push:
     branches:
@@ -13,21 +9,85 @@ on:
       - main
   workflow_dispatch:
 
+# These jobs only read code, so the token doesn't need anything more
+permissions:
+  contents: read
+  pull-requests: read # paths-filter reads a PR's changed files through the API
+
 jobs:
-  shortener-service-build:
+  changes:
     runs-on: ubuntu-latest
+    outputs:
+      shortener: ${{ steps.filter.outputs.shortener }}
+      traffic-simulator: ${{ steps.filter.outputs.traffic-simulator }}
     steps:
-      - name: Checkout repo
+      - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup java
+      - name: Detect changes
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          # Editing this workflow runs every job, so a CI change is tested by CI
+          filters: |
+            shortener:
+              - 'src/backend/shortener/**'
+              - 'gradle/**'
+              - '*.gradle.kts'
+              - 'gradlew'
+              - '.github/workflows/ci.yml'
+            traffic-simulator:
+              - 'src/backend/traffic-simulator/**'
+              - '.github/workflows/ci.yml'
+
+  shortener:
+    needs: changes
+    # A manual run has no diff, so it runs everything
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shortener == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 26
+          java-version: '26'
 
-      - name: Cache gradle distro and dependencies
+      - name: Cache Gradle distribution and dependencies
         uses: gradle/actions/setup-gradle@v5
 
       - name: Run unit and integration tests
         run: ./gradlew test integrationTest
+
+  traffic-simulator:
+    needs: changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.traffic-simulator == 'true' }}
+    runs-on: ubuntu-latest
+    # Applies to `run:` steps only; `uses:` steps still need full paths
+    defaults:
+      run:
+        working-directory: src/backend/traffic-simulator
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: src/backend/traffic-simulator/go.mod
+          # go.sum is not at the repo root, so the module cache must be told where it is
+          cache-dependency-path: src/backend/traffic-simulator/go.sum
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: Run tests with the race detector
+        run: go test -race ./...
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          working-directory: src/backend/traffic-simulator
