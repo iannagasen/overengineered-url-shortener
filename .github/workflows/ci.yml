@@ -93,3 +93,6 @@ jobs:
         with:
           version: v2.16.0
           working-directory: src/backend/traffic-simulator
+
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
