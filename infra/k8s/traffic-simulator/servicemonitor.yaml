@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: traffic-simulator
+  labels:
+    # Prometheus only picks up ServiceMonitors with the Helm release label
+    release: monitoring
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: traffic-simulator
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s

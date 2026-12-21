@@ -11,6 +11,9 @@ import (
 	"time"
 
 	"github.com/iannagasen/overengineered-url-shortener/src/backend/traffic-simulator/internal/simulation"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func main() {
@@ -22,8 +25,17 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	// Own registry instead of the global default: only what we register is served
+	registry := prometheus.NewRegistry()
+	// Every metric gets application="traffic-simulator", like the shortener's common tag
+	reg := prometheus.WrapRegistererWith(prometheus.Labels{"application": "traffic-simulator"}, registry)
+	reg.MustRegister(
+		collectors.NewGoCollector(),                                       // go_*: goroutines, GC, memory
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}), // process_*: CPU, memory, open files
+	)
+
 	store := simulation.NewStore(simulation.DefaultConfig())
-	runner := simulation.NewRunner(store, simulation.NewClient(shortenerURL))
+	runner := simulation.NewRunner(store, simulation.NewClient(shortenerURL), reg)
 
 	runnerDone := make(chan struct{})
 	go func() {
@@ -33,7 +45,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:              ":" + port,
-		Handler:           newMux(store),
+		Handler:           newMux(store, registry),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	go func() {
@@ -53,11 +65,12 @@ func main() {
 
 // newMux maps every route to its handler. Tests use it too, so they go
 // through the same routing as the real server.
-func newMux(store *simulation.Store) *http.ServeMux {
+func newMux(store *simulation.Store, metrics prometheus.Gatherer) *http.ServeMux {
 	sim := &simulationHandler{store: store}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", getHealth)
+	mux.Handle("GET /metrics", promhttp.HandlerFor(metrics, promhttp.HandlerOpts{}))
 	mux.HandleFunc("GET /api/simulation", sim.get)
 	mux.HandleFunc("PUT /api/simulation", sim.put)
 	return mux

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/iannagasen/overengineered-url-shortener/src/backend/traffic-simulator/internal/simulation"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // send runs one request through the real routes and returns the recorded response.
@@ -15,7 +16,7 @@ func send(t *testing.T, store *simulation.Store, method, path, body string) *htt
 	t.Helper()
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	rec := httptest.NewRecorder()
-	newMux(store).ServeHTTP(rec, req)
+	newMux(store, prometheus.NewRegistry()).ServeHTTP(rec, req)
 	return rec
 }
 

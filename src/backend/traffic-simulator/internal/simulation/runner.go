@@ -7,26 +7,32 @@ import (
 	"math/rand/v2"
 	"sync"
 	"time"
+
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 // Runner sends requests to the shortener at the rate and mix of the current
 // Config. It reads the Store before every request, so a PUT takes effect
 // right away.
 type Runner struct {
-	store  *Store
-	client *Client
-	codes  *codeRing
-	rand   *rand.Rand // only used by the Run goroutine: rand.Rand is not safe for concurrent use
-	idle   time.Duration
+	store   *Store
+	client  *Client
+	codes   *codeRing
+	metrics *metrics
+	rand    *rand.Rand // only used by the Run goroutine: rand.Rand is not safe for concurrent use
+	idle    time.Duration
 }
 
-func NewRunner(store *Store, client *Client) *Runner {
+// NewRunner also registers the simulator's metrics in reg.
+func NewRunner(store *Store, client *Client, reg prometheus.Registerer) *Runner {
+	codes := newCodeRing(1000)
 	return &Runner{
-		store:  store,
-		client: client,
-		codes:  newCodeRing(1000),
-		rand:   rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
-		idle:   500 * time.Millisecond, // how often to look at the config while disabled
+		store:   store,
+		client:  client,
+		codes:   codes,
+		metrics: newMetrics(reg, store, codes),
+		rand:    rand.New(rand.NewPCG(rand.Uint64(), rand.Uint64())),
+		idle:    500 * time.Millisecond, // how often to look at the config while disabled
 	}
 }
 
@@ -92,19 +98,25 @@ func (r *Runner) plan(mix Mix) request {
 }
 
 func (r *Runner) send(ctx context.Context, req request) {
+	start := time.Now()
+	var status int
 	var err error
 	switch req.kind {
 	case Create, Invalid:
 		var code string
-		_, code, err = r.client.Shorten(ctx, req.body)
+		status, code, err = r.client.Shorten(ctx, req.body)
 		if code != "" {
 			r.codes.Add(code)
 		}
 	default:
-		_, err = r.client.Resolve(ctx, req.code)
+		status, err = r.client.Resolve(ctx, req.code)
 	}
 
-	if err != nil && ctx.Err() == nil { // errors caused by shutting down are expected
+	if ctx.Err() != nil {
+		return // shutting down: not a real result
+	}
+	r.metrics.observe(req.kind, status, err, time.Since(start))
+	if err != nil {
 		log.Printf("%s request failed: %v", req.kind, err)
 	}
 }

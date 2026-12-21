@@ -6,7 +6,7 @@ FROM golang:1.27 AS build
 WORKDIR /src
 
 # Dependencies first, so this layer is reused until go.mod changes
-COPY go.mod ./
+COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
