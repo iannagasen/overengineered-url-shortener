@@ -134,6 +134,7 @@ GitHub Actions, in `.github/workflows/`:
 | Workflow | Checks |
 |---|---|
 | `ci.yml` | shortener: unit and integration tests. traffic-simulator: `go vet`, `go test -race`, golangci-lint, govulncheck |
+| image jobs in `ci.yml` | build each image, scan it with Trivy, push it to GHCR on `main`: `ghcr.io/iannagasen/overengineered-url-shortener/<service>:<commit sha>` |
 | `lint.yml` | workflows (actionlint), Dockerfiles (hadolint), Kubernetes manifests (kubeconform, kube-linter) |
 
 Both run on push to `main` and on pull requests, only for the parts that changed, plus weekly in full.

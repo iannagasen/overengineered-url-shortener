@@ -77,16 +77,17 @@ Done:
 - [x] Pod hardening, to make kube-linter pass ([0005](decisions/0005-pod-security-baseline.md))
 - [x] Weekly scheduled run of both workflows; manual and scheduled runs check everything
 - [x] `govulncheck` in the traffic-simulator job
-- [x] Shortener image built and scanned with Trivy after the tests pass; results on the Security page, fixable HIGH/CRITICAL fail the job
+- [x] Both images built and scanned with Trivy after their tests pass; results on the Security page, fixable HIGH/CRITICAL fail the job
+- [x] Both images pushed to GHCR (`ghcr.io/iannagasen/overengineered-url-shortener/<service>:<commit sha>`), only on push to `main`, only after the scan passes
+- [x] `.github/dependabot.yml`: `gradle`, `gomod`, `docker`, `docker-compose`, `github-actions`
 
 To do:
 
 - [ ] Spotless for Java formatting, run through `./gradlew check`
 - [ ] GitHub settings: Dependabot alerts, secret scanning, push protection
-- [ ] `.github/dependabot.yml`: `gradle`, `gomod`, `docker`, `github-actions`
 - [ ] CodeQL (Java and Go; Java may need `build-mode: none` for JDK 26)
-- [ ] Build both images and push them to GHCR, tagged with the commit SHA (push only from `main`)
-- [ ] Trivy image scan (fail on fixable HIGH/CRITICAL), SBOM
+- [ ] SBOM for each image (Syft or Trivy)
+- [ ] Decide package visibility in GHCR (public, or private with an `imagePullSecret`)
 - [ ] **E2E on kind in CI**, manual trigger first: create a kind cluster in the runner, build and load the images, deploy `infra/k8s` (Secret from CI values), wait for the pods, run `e2e_test.sh` against the shortener. Needs a Kubernetes variant of the script's Postgres check (it checks Docker Compose today, see [0001](decisions/0001-kubernetes-deployment.md)). Maybe reuse `skaffold run`
 - [ ] Pin third-party actions to commit SHAs
 - [ ] Branch protection: CI and lint as required checks
