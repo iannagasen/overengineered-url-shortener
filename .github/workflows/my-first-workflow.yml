@@ -8,13 +8,12 @@ on:
 jobs:
   hello-world:
     runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v6
 
-  steps:
-    - name: Check out repository code
-      uses: actions/checkout@v6
+      - name: Test - say hellow
+        run: echo 'Hello, gh actions!'
 
-    - name: Test - say hellow
-      run: echo 'Hello, gh actions!'
-
-    - name: List files
-      run: ls -la
+      - name: List files
+        run: ls -la
