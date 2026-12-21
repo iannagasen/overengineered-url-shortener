@@ -98,7 +98,7 @@ jobs:
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   shortener-image:
-    needs: shortener
+    needs: [ changes, shortener ]
     if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.shortener == 'true' }}
     runs-on: ubuntu-latest
     steps:
