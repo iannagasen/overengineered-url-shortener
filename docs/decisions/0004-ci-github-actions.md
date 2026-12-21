@@ -46,6 +46,9 @@ Two workflows in `.github/workflows/`:
 | Caching | `setup-gradle`; `setup-go` with `cache-dependency-path` | the JDK and checkout are fast to download; Gradle dependencies and Go modules are the slow part |
 | Token | `contents: read`, `pull-requests: read` | least privilege; paths-filter reads PR files through the API |
 | Path filters miss untouched files | weekly scheduled run | a green push only means the changed parts pass |
+| Image scanning | Trivy on the built image, before any push; fail on fixable HIGH/CRITICAL | an image that fails never reaches the registry. Unfixed CVEs are skipped: there is nothing to act on |
+| Scan output | two Trivy runs: SARIF uploaded to the Security page (never fails), then a table in the log (the gate) | Trivy writes one format per run; uploading first keeps the Security page current even when the gate fails |
+| Base image lags behind fixes | `apt-get upgrade` in the shortener's runtime stage; delete `/usr/bin/pebble` (an unused Go binary in the base image) | `eclipse-temurin` images are rebuilt less often than Ubuntu ships fixes. Trade-off: two builds of one commit can differ slightly |
 
 Still to do: see the [Row 4 checklist](../roadmap.md#row-4-checklist-ci).
 Guide: [docs/guides/github-actions.md](../guides/github-actions.md).

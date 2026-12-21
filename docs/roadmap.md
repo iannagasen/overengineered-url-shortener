@@ -77,6 +77,7 @@ Done:
 - [x] Pod hardening, to make kube-linter pass ([0005](decisions/0005-pod-security-baseline.md))
 - [x] Weekly scheduled run of both workflows; manual and scheduled runs check everything
 - [x] `govulncheck` in the traffic-simulator job
+- [x] Shortener image built and scanned with Trivy after the tests pass; results on the Security page, fixable HIGH/CRITICAL fail the job
 
 To do:
 
