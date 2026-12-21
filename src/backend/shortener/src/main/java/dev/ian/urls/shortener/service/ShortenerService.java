@@ -44,7 +44,7 @@ public class ShortenerService {
          .map( code -> saveShortLink( code, originalUrl ) )
          .orElseThrow( () -> new IllegalStateException( "Could not generate a unique code after " + MAX_ATTEMPTS + " attempts" ) );
 
-      events.publishEvent( new Events.LinkPersisted() );
+      events.publishEvent( new Events.LinkPersisted( shortenLink ) );
 
       return shortenLink;
    }

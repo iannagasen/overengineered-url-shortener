@@ -17,11 +17,24 @@ declare -A count=()     # "METHOD status" -> number of requests
 
 record() { count["$1"]=$(( ${count["$1"]:-0} + 1 )); }
 
+# A valid URL of varying length, skewed like real traffic: mostly short, a few long, rarely huge.
+# Spreads values over the shortener.url.length buckets (50, 100, 200, 500, 1000, 2000)
+random_url() {
+  local roll=$(( RANDOM % 100 )) padding
+  if   (( roll < 60 )); then padding=$(( RANDOM % 15 ))            # ~30 to 50 chars
+  elif (( roll < 85 )); then padding=$(( 20 + RANDOM % 150 ))      # ~50 to 200
+  elif (( roll < 95 )); then padding=$(( 170 + RANDOM % 300 ))     # ~200 to 500
+  elif (( roll < 99 )); then padding=$(( 470 + RANDOM % 1500 ))    # ~500 to 2000
+  else                       padding=$(( 2000 + RANDOM % 1000 ))   # above the largest bucket
+  fi
+  printf 'https://example.com/page/%d?ref=%s' "$RANDOM" "$(head -c "$padding" /dev/zero | tr '\0' 'a')"
+}
+
 create() {
   local headers
   headers=$(curl -s -o /dev/null -D - -X POST "${BASE_URL}/api/links" \
     -H 'Content-Type: application/json' \
-    -d "{\"url\":\"https://example.com/page/${RANDOM}\"}")
+    -d "{\"url\":\"$(random_url)\"}")
   record "POST $(awk 'NR==1 {print $2}' <<<"$headers")"
   local location
   location=$(grep -i '^location:' <<<"$headers" | tr -d '\r' | awk '{print $2}') || true

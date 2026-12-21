@@ -53,7 +53,8 @@ class ShortenerServiceTest {
       // Assert
       ArgumentCaptor< ShortLinkEntity > saved = ArgumentCaptor.forClass( ShortLinkEntity.class );
       verify( repository ).save( saved.capture() );
-      verify( events ).publishEvent( new Events.LinkPersisted() );
+      // The event carries the same link the service returns (records compare by value)
+      verify( events ).publishEvent( new Events.LinkPersisted( result ) );
 
       assertThat( result.code() ).matches( SEVEN_ALPHANUMERIC );
       assertThat( result.originalUrl() ).isEqualTo( URL );
