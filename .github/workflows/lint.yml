@@ -38,13 +38,13 @@ jobs:
               - 'infra/k8s/**'
 
       - name: actionlint (workflows)
-        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.workflows == 'true') }}
+        if: ${{ !cancelled() && (contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || steps.changes.outputs.workflows == 'true') }}
         run: |
           bash <(curl -fsSL "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") "$ACTIONLINT_VERSION"
           ./actionlint -color
 
       - name: hadolint (Dockerfiles)
-        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.docker == 'true') }}
+        if: ${{ !cancelled() && (contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || steps.changes.outputs.docker == 'true') }}
         run: |
           status=0
           for file in $(git ls-files '*Dockerfile'); do
@@ -56,7 +56,7 @@ jobs:
 
       - name: Render Kubernetes manifests
         id: render
-        if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || steps.changes.outputs.k8s == 'true') }}
+        if: ${{ !cancelled() && (contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || steps.changes.outputs.k8s == 'true') }}
         run: kubectl kustomize infra/k8s > rendered.yaml
 
       - name: kubeconform (valid Kubernetes)

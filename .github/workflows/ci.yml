@@ -44,8 +44,8 @@ jobs:
 
   shortener:
     needs: changes
-    # A manual run has no diff, so it runs everything
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.shortener == 'true' }}
+    # A manual or scheduled run has no diff, so it runs everything
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.shortener == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -65,7 +65,7 @@ jobs:
 
   traffic-simulator:
     needs: changes
-    if: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.traffic-simulator == 'true' }}
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.traffic-simulator == 'true' }}
     runs-on: ubuntu-latest
     # Applies to `run:` steps only; `uses:` steps still need full paths
     defaults:
