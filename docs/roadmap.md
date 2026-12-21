@@ -76,13 +76,13 @@ Done:
 - [x] `lint.yml`: actionlint (workflows), hadolint (Dockerfiles), kubeconform and kube-linter (rendered Kustomize output)
 - [x] Pod hardening, to make kube-linter pass ([0005](decisions/0005-pod-security-baseline.md))
 - [x] Weekly scheduled run of both workflows; manual and scheduled runs check everything
+- [x] `govulncheck` in the traffic-simulator job
 
 To do:
 
 - [ ] Spotless for Java formatting, run through `./gradlew check`
 - [ ] GitHub settings: Dependabot alerts, secret scanning, push protection
 - [ ] `.github/dependabot.yml`: `gradle`, `gomod`, `docker`, `github-actions`
-- [ ] `govulncheck` in the traffic-simulator job
 - [ ] CodeQL (Java and Go; Java may need `build-mode: none` for JDK 26)
 - [ ] Build both images and push them to GHCR, tagged with the commit SHA (push only from `main`)
 - [ ] Trivy image scan (fail on fixable HIGH/CRITICAL), SBOM

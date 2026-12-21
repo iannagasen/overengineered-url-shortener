@@ -33,7 +33,7 @@ Two workflows in `.github/workflows/`:
 
 | Workflow | Jobs | Checks |
 |---|---|---|
-| `ci.yml` | `changes`, then `shortener` and `traffic-simulator` in parallel | Gradle `test integrationTest`; `go vet`, `go test -race`, golangci-lint |
+| `ci.yml` | `changes`, then `shortener` and `traffic-simulator` in parallel | Gradle `test integrationTest`; `go vet`, `go test -race`, golangci-lint, govulncheck |
 | `lint.yml` | one `lint` job | actionlint, hadolint, kubeconform, kube-linter |
 
 | Concern | Choice | Why |
