@@ -79,3 +79,34 @@ profiles:
       - op: add
         path: /manifests/rawYaml
         value: [ infra/k8s/experiments/shortener-broken.yaml ]
+
+---
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: traffic-simulator
+requires:
+  # It sends its traffic to the shortener
+  - configs: [ shortener ]
+build:
+  tagPolicy:
+    inputDigest: { }
+  artifacts:
+    # Go compiles inside the Dockerfile, so the plain docker builder is enough.
+    # Skaffold watches every file in the context: no dependencies list needed.
+    - image: traffic-simulator
+      context: src/backend/traffic-simulator
+      docker:
+        dockerfile: Dockerfile
+manifests:
+  kustomize:
+    paths: [ infra/k8s/traffic-simulator ]
+deploy:
+  kubectl: { }
+  statusCheckDeadlineSeconds: 60
+portForward:
+  - resourceType: service
+    resourceName: traffic-simulator
+    namespace: url-shortener
+    port: 8080
+    localPort: 8082

@@ -8,3 +8,4 @@ resources:
   - namespace.yaml
   - postgres
   - shortener
+  - traffic-simulator
