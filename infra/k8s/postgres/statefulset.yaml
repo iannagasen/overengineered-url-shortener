@@ -13,9 +13,23 @@ spec:
       labels:
         app.kubernetes.io/name: postgres-db
     spec:
+      # The image starts as root and switches to the postgres user (uid 999) itself.
+      # Running as 999 from the start skips that step, so runAsNonRoot can hold.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999   # makes the data volume writable for that group
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: postgres
           image: postgres:18
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ "ALL" ]
           ports:
             - name: postgres
               containerPort: 5432
@@ -48,6 +62,16 @@ spec:
           volumeMounts:
             - name: shortener-postgres-data
               mountPath: /var/lib/postgresql
+            # Writable places Postgres needs besides its data, now that the root filesystem is read-only
+            - name: run
+              mountPath: /var/run/postgresql   # Unix socket and lock file; pg_isready connects through it
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
   volumeClaimTemplates:
     - metadata:
         name: shortener-postgres-data

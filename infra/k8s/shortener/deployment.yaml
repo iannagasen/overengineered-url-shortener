@@ -13,10 +13,23 @@ spec:
       labels:
         app.kubernetes.io/name: shortener
     spec:
+      securityContext:
+        runAsNonRoot: true   # kubelet refuses to start the pod if the image runs as root
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - image: shortener:dev
           name: shortener
           imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ "ALL" ]
+          # The root filesystem is read-only: Tomcat and the JVM write their temp files here
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           ports:
             - name: http
               containerPort: 8080
@@ -63,3 +76,6 @@ spec:
               port: http
               path: /actuator/health/readiness
             periodSeconds: 10
+      volumes:
+        - name: tmp
+          emptyDir: {}

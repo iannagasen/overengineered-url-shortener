@@ -12,8 +12,10 @@ RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination 
 FROM eclipse-temurin:26-jre
 WORKDIR /app
 
-RUN useradd --system --uid 1001 spring
-USER spring
+RUN groupadd --system --gid 1001 spring \
+ && useradd --system --uid 1001 --gid 1001 spring
+# Numeric, not the name: Kubernetes can only verify runAsNonRoot from a numeric user
+USER 1001:1001
 
 COPY --from=extract /layers/dependencies/ ./
 COPY --from=extract /layers/spring-boot-loader/ ./
