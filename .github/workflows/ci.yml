@@ -101,6 +101,10 @@ jobs:
     needs: [ changes, shortener ]
     if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.shortener == 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      # actions: read # Uncomment if the repository is private
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7
@@ -129,6 +133,15 @@ jobs:
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}/shortener:${{ github.sha }}
+          format: sarif
+          output: trivy-results.sarif
           severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           exit-code: '1'
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && hashFiles('trivy-results.sarif') != '' }}
+        with:
+          sarif_file: trivy-results.sarif
+          category: shortener-image
