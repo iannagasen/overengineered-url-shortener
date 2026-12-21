@@ -7,6 +7,9 @@ import (
 
 const MaxRPS = 10
 
+// MaxWeight keeps the sum of the weights far from int overflow.
+const MaxWeight = 1000
+
 type Config struct {
 	Enabled           bool `json:"enabled"`
 	RequestsPerSecond int  `json:"requests_per_second"`
@@ -37,8 +40,8 @@ func (c Config) Validate() error {
 
 	total := 0
 	for _, w := range weights {
-		if w.value < 0 {
-			return fmt.Errorf("mix.%s must not be negative, got %d", w.name, w.value)
+		if w.value < 0 || w.value > MaxWeight {
+			return fmt.Errorf("mix.%s must be between 0 and %d, got %d", w.name, MaxWeight, w.value)
 		}
 		total += w.value
 	}

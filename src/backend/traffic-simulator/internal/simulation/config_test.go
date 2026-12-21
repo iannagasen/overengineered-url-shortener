@@ -18,6 +18,8 @@ func TestConfig_Validate(t *testing.T) {
 		{name: "negative redirect", config: Config{RequestsPerSecond: 5, Mix: Mix{Create: 1, Redirect: -1}}, wantErr: true},
 		{name: "negative not_found", config: Config{RequestsPerSecond: 5, Mix: Mix{Create: 1, NotFound: -1}}, wantErr: true},
 		{name: "negative invalid", config: Config{RequestsPerSecond: 5, Mix: Mix{Create: 1, Invalid: -1}}, wantErr: true},
+		{name: "max weight", config: Config{RequestsPerSecond: 5, Mix: Mix{Create: MaxWeight}}, wantErr: false},
+		{name: "weight above max", config: Config{RequestsPerSecond: 5, Mix: Mix{Create: MaxWeight + 1}}, wantErr: true},
 		{name: "all weights zero", config: Config{RequestsPerSecond: 5, Mix: Mix{}}, wantErr: true},
 	}
 
