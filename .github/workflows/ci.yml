@@ -7,6 +7,8 @@ on:
   pull_request:
     branches:
       - main
+  schedule:
+    - cron: '0 3 * * 1'   # Mondays 03:00 UTC
   workflow_dispatch:
 
 # These jobs only read code, so the token doesn't need anything more
