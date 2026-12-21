@@ -79,8 +79,10 @@ func (c *Client) do(req *http.Request) (*http.Response, error) {
 // closeBody reads what is left of the body before closing it, so the
 // connection goes back to the pool and gets reused.
 func closeBody(resp *http.Response) {
-	io.Copy(io.Discard, resp.Body)
-	resp.Body.Close()
+	// Errors are ignored: the response is already handled, and the worst case
+	// is that this connection is not reused.
+	_, _ = io.Copy(io.Discard, resp.Body)
+	_ = resp.Body.Close()
 }
 
 // shortenBody is the JSON body for a valid shorten request.

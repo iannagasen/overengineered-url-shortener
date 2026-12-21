@@ -132,7 +132,9 @@ func TestRunner_PicksUpConfigChanges(t *testing.T) {
 		t.Fatalf("sent %d requests while disabled, want 0", got)
 	}
 
-	store.Set(Config{Enabled: true, RequestsPerSecond: MaxRPS, Mix: Mix{Create: 1}})
+	if err := store.Set(Config{Enabled: true, RequestsPerSecond: MaxRPS, Mix: Mix{Create: 1}}); err != nil {
+		t.Fatalf("Set() error = %v", err)
+	}
 	time.Sleep(500 * time.Millisecond)
 	cancel()
 	<-done

@@ -52,7 +52,10 @@ func main() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		server.Shutdown(shutdownCtx) // finishes requests in progress, then stops
+		// Finishes requests in progress, then stops
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Printf("shutdown: %v", err)
+		}
 	}()
 
 	log.Printf("listening on :%s, sending traffic to %s", port, shortenerURL)
@@ -77,7 +80,7 @@ func newMux(store *simulation.Store, metrics prometheus.Gatherer) *http.ServeMux
 }
 
 func getHealth(w http.ResponseWriter, r *http.Request) {
-	w.Write([]byte("ok"))
+	_, _ = w.Write([]byte("ok")) // nothing to do if the client is gone
 }
 
 func envOr(key, fallback string) string {

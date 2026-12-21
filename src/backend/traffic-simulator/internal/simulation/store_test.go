@@ -48,7 +48,12 @@ func TestStore_ConcurrentGetAndSet(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for i := range 50 {
-		wg.Go(func() { store.Set(Config{RequestsPerSecond: i % (MaxRPS + 1), Mix: Mix{Create: 1}}) })
+		wg.Go(func() {
+			// Errorf, not Fatalf: Fatalf must not be called from another goroutine
+			if err := store.Set(Config{RequestsPerSecond: i % (MaxRPS + 1), Mix: Mix{Create: 1}}); err != nil {
+				t.Errorf("Set() error = %v", err)
+			}
+		})
 		wg.Go(func() { store.Get() })
 	}
 	wg.Wait()

@@ -51,7 +51,7 @@ func (f *fakeShortener) shorten(w http.ResponseWriter, r *http.Request) {
 	f.record(r, http.StatusCreated)
 	w.Header().Set("Location", "/"+code)
 	w.WriteHeader(http.StatusCreated)
-	json.NewEncoder(w).Encode(map[string]string{"code": code, "originalUrl": *body.URL})
+	_ = json.NewEncoder(w).Encode(map[string]string{"code": code, "originalUrl": *body.URL})
 }
 
 func (f *fakeShortener) redirect(w http.ResponseWriter, r *http.Request) {
