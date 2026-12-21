@@ -1,13 +1,12 @@
 package dev.ian.urls.shortener.domain;
 
+import lombok.experimental.UtilityClass;
+
 import java.net.URI;
 import java.util.Optional;
 
+@UtilityClass
 public final class UrlValidator {
-
-   private UrlValidator() {
-   }
-
    public static Optional< InvalidUrlReason > validate( String url ) {
       if ( url == null || url.isBlank() ) {
          return Optional.of( InvalidUrlReason.BLANK );
@@ -36,5 +35,4 @@ public final class UrlValidator {
 
       return Optional.empty();
    }
-
 }
