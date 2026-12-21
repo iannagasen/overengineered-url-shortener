@@ -58,7 +58,7 @@ jobs:
           java-version: '26'
 
       - name: Cache Gradle distribution and dependencies
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Run unit and integration tests
         run: ./gradlew test integrationTest
