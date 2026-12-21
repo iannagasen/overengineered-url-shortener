@@ -12,6 +12,13 @@ RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination 
 FROM eclipse-temurin:26-jre
 WORKDIR /app
 
+# The base image lags behind Ubuntu's security fixes: apply them here.
+# pebble is a Go tool shipped in the base image that the app never runs; it was built
+# with an old, vulnerable Go and isn't a package, so upgrading can't fix it.
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/* /usr/bin/pebble
+
 RUN groupadd --system --gid 1001 spring \
  && useradd --system --uid 1001 --gid 1001 spring
 # Numeric, not the name: Kubernetes can only verify runAsNonRoot from a numeric user

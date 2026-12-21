@@ -112,7 +112,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: v26
+          java-version: '26'
       - name: Cache Gradle distribution and dependencies
         uses: gradle/actions/setup-gradle@v5
       - name: Build the jar
@@ -129,7 +129,10 @@ jobs:
           push: false # don't upload yet. Uploading comes after the scan passes.
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - name: Scan the image for vulnerabilities
+      # Trivy writes one format per run, so it scans twice: a SARIF report for the
+      # Security page (never fails), then a table in the log that fails the job.
+      # The second scan reuses the vulnerability database the first one downloaded.
+      - name: Scan the image (report for the Security page)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}/shortener:${{ github.sha }}
@@ -138,10 +141,19 @@ jobs:
           severity: HIGH,CRITICAL
           limit-severities-for-sarif: true
           ignore-unfixed: true
-          exit-code: '1'
+          exit-code: '0'
+      # Before the gate, so the Security page is updated even when the gate fails
       - name: Upload Trivy results to GitHub Security
         uses: github/codeql-action/upload-sarif@v4
         if: ${{ !cancelled() && hashFiles('trivy-results.sarif') != '' }}
         with:
           sarif_file: trivy-results.sarif
           category: shortener-image
+      - name: Scan the image (table in the log, fails the job)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}/shortener:${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
