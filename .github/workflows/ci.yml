@@ -127,8 +127,9 @@ jobs:
           tags: ghcr.io/${{ github.repository }}/shortener:${{ github.sha }}
           load: true # keeps the image on the CI machine so we can scan it next.
           push: false # don't upload yet. Uploading comes after the scan passes.
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # Own cache scope per image: with the default shared scope, each image's cache overwrites the other's
+          cache-from: type=gha,scope=shortener
+          cache-to: type=gha,mode=max,scope=shortener
       # Trivy writes one format per run, so it scans twice: a SARIF report for the
       # Security page (never fails), then a table in the log that fails the job.
       # The second scan reuses the vulnerability database the first one downloaded.
@@ -172,4 +173,69 @@ jobs:
           file: src/backend/shortener/Dockerfile
           tags: ghcr.io/${{ github.repository }}/shortener:${{ github.sha }}
           push: true
-          cache-from: type=gha
+          cache-from: type=gha,scope=shortener
+
+  # Same steps as shortener-image, without the jar: the Go Dockerfile compiles the code itself
+  traffic-simulator-image:
+    needs: [ changes, traffic-simulator ]
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.traffic-simulator == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}/traffic-simulator:${{ github.sha }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Build the image
+        uses: docker/build-push-action@v7
+        with:
+          context: src/backend/traffic-simulator
+          tags: ${{ env.IMAGE }}
+          load: true
+          push: false
+          cache-from: type=gha,scope=traffic-simulator
+          cache-to: type=gha,mode=max,scope=traffic-simulator
+      - name: Scan the image (report for the Security page)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          limit-severities-for-sarif: true
+          ignore-unfixed: true
+          exit-code: '0'
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && hashFiles('trivy-results.sarif') != '' }}
+        with:
+          sarif_file: trivy-results.sarif
+          category: traffic-simulator-image
+      - name: Scan the image (table in the log, fails the job)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Log in to GHCR
+        if: github.event_name == 'push'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the image
+        if: github.event_name == 'push'
+        uses: docker/build-push-action@v7
+        with:
+          context: src/backend/traffic-simulator
+          tags: ${{ env.IMAGE }}
+          push: true
+          cache-from: type=gha,scope=traffic-simulator
