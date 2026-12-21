@@ -26,3 +26,26 @@ Start with **GitHub Actions**, then port the same pipeline to **Azure Pipelines*
   (GHCR), dependency and image scanning.
 - Skaffold's `build`/`render` may be reused in the pipeline ([0003](0003-dev-loop-skaffold.md)).
 - Azure Pipelines version once an Azure DevOps organization is available.
+
+## How it's built (2026-12-22)
+
+Two workflows in `.github/workflows/`:
+
+| Workflow | Jobs | Checks |
+|---|---|---|
+| `ci.yml` | `changes`, then `shortener` and `traffic-simulator` in parallel | Gradle `test integrationTest`; `go vet`, `go test -race`, golangci-lint |
+| `lint.yml` | one `lint` job | actionlint, hadolint, kubeconform, kube-linter |
+
+| Concern | Choice | Why |
+|---|---|---|
+| Only test what changed | `dorny/paths-filter`; in CI a `changes` job publishes job outputs, and each service job has `if:` on them | a job skipped by `if:` counts as passing for required checks; a workflow skipped by top-level `paths:` never reports and blocks the PR |
+| CI: jobs per service | separate jobs | they run in parallel, need different toolchains, show their own status, and each will grow into test → image → scan |
+| Lint: one job | conditional steps, `!cancelled()` | each linter takes seconds, so one VM is cheaper; `!cancelled()` runs every linter even after one fails |
+| Kubernetes manifests | lint what `kubectl kustomize infra/k8s` renders | that is what gets applied; CRD schemas (ServiceMonitor) come from the datreeio CRDs-catalog |
+| Tool versions | pinned in `env:` | a new upstream release can't break CI without a commit |
+| Caching | `setup-gradle`; `setup-go` with `cache-dependency-path` | the JDK and checkout are fast to download; Gradle dependencies and Go modules are the slow part |
+| Token | `contents: read`, `pull-requests: read` | least privilege; paths-filter reads PR files through the API |
+| Path filters miss untouched files | weekly scheduled run | a green push only means the changed parts pass |
+
+Still to do: see the [Row 4 checklist](../roadmap.md#row-4-checklist-ci).
+Guide: [docs/guides/github-actions.md](../guides/github-actions.md).

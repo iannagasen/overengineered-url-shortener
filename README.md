@@ -126,3 +126,16 @@ kubectl port-forward -n observability svc/monitoring-grafana 3001:80
 ```
 
 Name integration test classes `*IT` so they run under `integrationTest`.
+
+## CI
+
+GitHub Actions, in `.github/workflows/`:
+
+| Workflow | Checks |
+|---|---|
+| `ci.yml` | shortener: unit and integration tests. traffic-simulator: `go vet`, `go test -race`, golangci-lint |
+| `lint.yml` | workflows (actionlint), Dockerfiles (hadolint), Kubernetes manifests (kubeconform, kube-linter) |
+
+Both run on push to `main` and on pull requests, only for the parts that changed, plus weekly in full.
+Run everything by hand: Actions tab → workflow → **Run workflow**.
+Guide: [docs/guides/github-actions.md](docs/guides/github-actions.md).
