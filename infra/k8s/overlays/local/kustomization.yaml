@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# What Argo CD deploys on the local kind cluster
+# Reuses the base folders and only swaps the image for the one CI pushed to GHCR
+resources:
+  - ../../postgres
+  - ../../shortener
+
+images:
+  - name: shortener       # matches `image: shortener:dev` in the base
+    newName: ghcr.io/iannagasen/overengineered-url-shortener/shortener
+    newTag: 1bff61ee4191e2c4a9868d7242a35c1e9d55b9b960abd8662ff1e60f4cc90144
+
+

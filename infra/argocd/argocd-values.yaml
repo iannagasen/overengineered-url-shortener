@@ -1,0 +1,11 @@
+# Argo CD Helm values for the local kind cluster.
+# Chart: argo/argo-cd, version pinned in the install command.
+
+dex:
+  enabled: false   # no SSO login: we log in as admin
+
+configs:
+  params:
+    # Serve the UI over plain HTTP. On kind we reach it through port-forward, and on the
+    # mini PC Cloudflare will handle HTTPS, so Argo CD doesn't need its own certificate.
+    server.insecure: true

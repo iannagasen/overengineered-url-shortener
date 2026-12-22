@@ -59,8 +59,8 @@ The platform goal is not "add Prometheus to a service" but "every service gets m
 | 4 | every change built, tested and packaged automatically | **CI**: GitHub Actions, then Azure Pipelines; image tags, registry; dependency + image scanning, e2e on kind ([0004](decisions/0004-ci-github-actions.md)) | 🚧 In progress, see [Row 4 checklist](#row-4-checklist-ci) |
 | 5 | a second service: analytics counts clicks via events | Kafka on Kubernetes (Strimzi), service-to-service config | Planned |
 | 6 | to know why a request was slow across services | **Observability**: OpenTelemetry Collector (OTLP), distributed tracing over REST + Kafka (Tempo), logs (Loki), alerting. Code keeps the Micrometer API; `spring-boot-starter-opentelemetry` switches the export to OTLP | Planned |
-| 7 | one public entry point instead of port-forwards | Gateway service, Gateway API, TLS (Cloudflare Tunnel for the outside) | Planned |
-| 8 | deploys without anyone running `kubectl` | **CD**: Argo CD (GitOps), environments via Kustomize overlays | Planned |
+| 7 | one public entry point instead of port-forwards | Gateway service, Gateway API, TLS (Cloudflare Tunnel for the outside). The tunnel part is pulled forward into row 8's stage 2 | Planned |
+| 8 | deploys without anyone running `kubectl` | **CD**: Argo CD (GitOps), environments via Kustomize overlays ([0006](decisions/0006-cd-argo-cd.md)) | 🚧 In progress, see [Row 8 checklist](#row-8-checklist-cd) |
 | 9 | services to trust only each other | **Security**: NetworkPolicies, pod security, secrets management, admission policies | Planned |
 | 10 | notifications triggered by events | Kafka at scale: retries, dead-letter topics, schemas | Planned |
 | 11 | to run in the cloud | Terraform, AKS or EKS, managed Postgres | Planned |
@@ -80,17 +80,52 @@ Done:
 - [x] Both images built and scanned with Trivy after their tests pass; results on the Security page, fixable HIGH/CRITICAL fail the job
 - [x] Both images pushed to GHCR (`ghcr.io/iannagasen/overengineered-url-shortener/<service>:<commit sha>`), only on push to `main`, only after the scan passes
 - [x] `.github/dependabot.yml`: `gradle`, `gomod`, `docker`, `docker-compose`, `github-actions`
+- [x] Both GHCR packages public, so a cluster can pull without credentials
+- [x] GitHub settings: Dependabot alerts, secret scanning, push protection
 
 To do:
 
 - [ ] Spotless for Java formatting, run through `./gradlew check`
-- [ ] GitHub settings: Dependabot alerts, secret scanning, push protection
 - [ ] CodeQL (Java and Go; Java may need `build-mode: none` for JDK 26)
 - [ ] SBOM for each image (Syft or Trivy)
-- [ ] Decide package visibility in GHCR (public, or private with an `imagePullSecret`)
 - [ ] **E2E on kind in CI**, manual trigger first: create a kind cluster in the runner, build and load the images, deploy `infra/k8s` (Secret from CI values), wait for the pods, run `e2e_test.sh` against the shortener. Needs a Kubernetes variant of the script's Postgres check (it checks Docker Compose today, see [0001](decisions/0001-kubernetes-deployment.md)). Maybe reuse `skaffold run`
 - [ ] Pin third-party actions to commit SHAs
 - [ ] Branch protection: CI and lint as required checks
+
+### Row 8 checklist (CD)
+
+Goal: the shortener runs on the mini PC at our own domain, deployed by Argo CD from the GHCR images,
+without anyone running `kubectl`. Two stages: learn it on the existing kind cluster, then the
+always-on setup. Decision: [0006](decisions/0006-cd-argo-cd.md).
+
+**Stage 1: Argo CD on the kind cluster**
+
+- [ ] Install Argo CD in its own `argocd` namespace (Helm chart, pinned version, values file in `infra/`)
+- [ ] Open the UI (port-forward), log in, change the initial admin password
+- [ ] First Application by hand: traffic-simulator from `infra/k8s/traffic-simulator`, manual sync
+- [ ] Manifests point at the GHCR images instead of `shortener:dev` / `traffic-simulator:dev`, without breaking the Skaffold dev loop (Kustomize overlay, e.g. `infra/k8s/overlays/local` vs `.../gitops`)
+- [ ] Postgres Secret: create it by hand once (stage 1 only)
+- [ ] Applications for postgres and shortener; Postgres first (sync waves or retries)
+- [ ] Turn on auto-sync, self-heal and prune; prove it: change something with `kubectl edit` and watch Argo CD undo it
+- [ ] Applications as YAML in Git (`infra/argocd/`), one parent "app of apps" Application, so Argo CD itself is configured from Git
+- [ ] New image → new tag in Git: a CI step after the push writes the commit SHA into the overlay and commits it (or Argo CD Image Updater; decide)
+- [ ] Prove the full loop: change code, push, CI builds and pushes, the tag commit lands, Argo CD deploys it
+- [ ] Rollback by `git revert` of a tag commit
+
+**Stage 2: always on, at our domain**
+
+- [ ] Decide how the mini PC keeps the cluster up: WSL2 stops when idle and Windows may sleep (options: k3s in WSL2 with keep-alive settings, k3s on Linux directly, Docker Desktop's Kubernetes); write it down as an ADR
+- [ ] Install the cluster (likely k3s) and Argo CD on it, from the same Git config
+- [ ] Sealed Secrets (or External Secrets): the Postgres Secret encrypted in Git, nothing created by hand
+- [ ] cloudflared in the cluster: Cloudflare Tunnel from our domain to the shortener Service (tunnel token as a sealed secret)
+- [ ] Monitoring stack under Argo CD too (today `cluster-up.sh` installs it with Helm)
+- [ ] Backups for the Postgres volume (it's real data now)
+- [ ] Update README: how to reach the app, how a deploy happens
+
+**Later (with row 8's "environments")**
+
+- [ ] Separate environments via overlays (e.g. `local` kind vs `home` mini PC)
+- [ ] Notifications on sync failures (Argo CD notifications to email/Discord/Slack)
 
 ## Related documents
 
