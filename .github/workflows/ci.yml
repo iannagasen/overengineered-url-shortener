@@ -17,7 +17,7 @@ permissions:
   pull-requests: read # paths-filter reads a PR's changed files through the API
 
 jobs:
-  changes:
+  detect-changes:
     runs-on: ubuntu-latest
     outputs:
       shortener: ${{ steps.filter.outputs.shortener }}
@@ -42,30 +42,28 @@ jobs:
               - 'src/backend/traffic-simulator/**'
               - '.github/workflows/ci.yml'
 
-  shortener:
-    needs: changes
+
+  test-shortener:
+    needs: detect-changes
     # A manual or scheduled run has no diff, so it runs everything
-    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.shortener == 'true' }}
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.detect-changes.outputs.shortener == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '26'
-
       - name: Cache Gradle distribution and dependencies
         uses: gradle/actions/setup-gradle@v6
-
       - name: Run unit and integration tests
         run: ./gradlew test integrationTest
 
-  traffic-simulator:
-    needs: changes
-    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.traffic-simulator == 'true' }}
+  test-traffic-simulator:
+    needs: detect-changes
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.detect-changes.outputs.traffic-simulator == 'true' }}
     runs-on: ubuntu-latest
     # Applies to `run:` steps only; `uses:` steps still need full paths
     defaults:
@@ -74,32 +72,27 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
           go-version-file: src/backend/traffic-simulator/go.mod
           # go.sum is not at the repo root, so the module cache must be told where it is
           cache-dependency-path: src/backend/traffic-simulator/go.sum
-
       - name: go vet
         run: go vet ./...
-
       - name: Run tests with the race detector
         run: go test -race ./...
-
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
           version: v2.16.0
           working-directory: src/backend/traffic-simulator
-
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
-  shortener-image:
-    needs: [ changes, shortener ]
-    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.shortener == 'true' }}
+  scan-and-publish-shortener-image:
+    needs: [ detect-changes, test-shortener ]
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.detect-changes.outputs.shortener == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -175,10 +168,10 @@ jobs:
           push: true
           cache-from: type=gha,scope=shortener
 
-  # Same steps as shortener-image, without the jar: the Go Dockerfile compiles the code itself
-  traffic-simulator-image:
-    needs: [ changes, traffic-simulator ]
-    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.changes.outputs.traffic-simulator == 'true' }}
+  # Same steps as scan-and-publish-shortener-image, without the jar: the Go Dockerfile compiles the code itself
+  scan-and-publish-traffic-simulator-image:
+    needs: [ detect-changes, test-traffic-simulator ]
+    if: ${{ contains(fromJSON('["workflow_dispatch","schedule"]'), github.event_name) || needs.detect-changes.outputs.traffic-simulator == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -239,3 +232,49 @@ jobs:
           tags: ${{ env.IMAGE }}
           push: true
           cache-from: type=gha,scope=traffic-simulator
+
+  update-tags:
+    needs: [ scan-and-publish-shortener-image, scan-and-publish-traffic-simulator-image ]
+    # Only on push to main, and only if at least one image was built and pushed
+    if: >-
+      ${{ 
+        !cancelled() && github.event_name == 'push' 
+        &&
+        (
+          needs.scan-and-publish-shortener-image.result == 'success' 
+          || 
+          needs.scan-and-publish-traffic-simulator-image.result == 'success'
+        ) 
+      }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # to push the tag commit
+    concurrency:
+      group: update-tags    # one at a time, so two runs never push over each other
+      cancel-in-progress: false
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Set the shortener tag
+        if: needs.scan-and-publish-shortener-image.result == 'success'
+        working-directory: infra/k8s/overlays/local/shortener
+        run: |
+          kustomize version
+          kustomize edit set image "shortener=ghcr.io/${{ github.repository }}/shortener:${{ github.sha }}"
+      - name: Set the traffic-simulator tag
+        if: needs.scan-and-publish-traffic-simulator-image.result == 'success'
+        working-directory: infra/k8s/overlays/local/traffic-simulator
+        run: |
+          kustomize version
+          kustomize edit set image "traffic-simulator=ghcr.io/${{ github.repository }}/traffic-simulator:${{ github.sha }}"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add infra/k8s/overlays
+          git diff --cached --quiet && exit 0   # nothing changed, nothing to commit
+          git commit -m "deploy(local): images from ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push

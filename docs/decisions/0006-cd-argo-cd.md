@@ -18,7 +18,7 @@ from the internet should connect into the cluster.
 |---|---|---|
 | Push or pull | pull: Argo CD in the cluster reads GitHub and GHCR | no open ports, no cluster credentials in GitHub; fits a home machine behind a tunnel |
 | Source of truth | the Kustomize folders in `infra/k8s`, with an overlay that uses the GHCR images | the files we already have; the Skaffold dev loop keeps using local images |
-| New images | the image tag changes in Git (CI commit or Image Updater, to decide) | Argo CD only reacts to Git; the deploy history is the Git history, rollback is `git revert` |
+| New images | the image tag changes in Git: the `update-tags` CI job commits the new SHA into the overlay (chosen over Image Updater: no extra component, every step visible in the workflow) | Argo CD only reacts to Git; the deploy history is the Git history, rollback is `git revert` |
 | Drift | auto-sync, self-heal, prune | manual changes in the cluster are undone; deleted files remove their resources |
 | Secrets | by hand in stage 1, Sealed Secrets (or External Secrets) in stage 2 | plain secrets can't go in Git |
 | Rollout | stage 1 on the existing kind cluster, stage 2 always-on on the mini PC with cloudflared | learn the tool on a known cluster before changing the cluster too |

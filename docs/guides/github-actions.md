@@ -23,7 +23,7 @@ workflow (a file in .github/workflows/)
 
 | File | Jobs | Runs |
 |---|---|---|
-| `ci.yml` | `changes` → `shortener`, `traffic-simulator` | build and tests for the service that changed |
+| `ci.yml` | `detect-changes` → `test-<service>` → `scan-and-publish-<service>-image` → `update-tags` | tests, image and deploy tag for the service that changed |
 | `lint.yml` | `lint` | actionlint, hadolint, kubeconform, kube-linter for the area that changed |
 
 Both run on push to `main`, pull requests, a weekly schedule, and by hand.
@@ -54,20 +54,20 @@ outputs.
 
 ```yaml
 jobs:
-  changes:
+  detect-changes:
     outputs:
       shortener: ${{ steps.filter.outputs.shortener }}   # publish a step output as a job output
     steps:
       - id: filter
         uses: dorny/paths-filter@v4
         ...
-  shortener:
-    needs: changes                                        # wait, and gain access to its outputs
-    if: ${{ needs.changes.outputs.shortener == 'true' }}
+  test-shortener:
+    needs: detect-changes                                 # wait, and gain access to its outputs
+    if: ${{ needs.detect-changes.outputs.shortener == 'true' }}
 ```
 
 A job's `if:` is evaluated before its VM starts, so it can't read its own steps. That is why
-CI needs a separate `changes` job and lint doesn't.
+CI needs a separate `detect-changes` job and lint doesn't.
 
 ## Running only what changed
 
