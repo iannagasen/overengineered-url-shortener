@@ -13,5 +13,8 @@ spec:
   destination:
     server: https://kubernetes.default.svc      # "this same cluster"
     namespace: url-shortener
-  # No syncPolicy yet: Argo CD only shows differences, and click sync
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
 
