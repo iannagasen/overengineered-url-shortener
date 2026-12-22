@@ -107,7 +107,7 @@ always-on setup. Decision: [0006](decisions/0006-cd-argo-cd.md).
 - [x] First Application `shortener` (`infra/argocd/apps/shortener.yaml`, postgres + shortener from the overlay), manual sync. Learned: a wrong tag syncs fine (Synced) but the pod hangs in `ImagePullBackOff` (Progressing, then Degraded); the fix is a new commit, not `kubectl`
 - [ ] traffic-simulator in the overlay (or its own Application); then stop using Skaffold for anything Argo CD manages
 - [ ] Split postgres into its own Application once there are several; Postgres first (sync waves or retries)
-- [ ] Turn on auto-sync, self-heal and prune; prove it: change something with `kubectl edit` and watch Argo CD undo it
+- [x] Turn on auto-sync, self-heal and prune; proved by deleting the Service and swapping the image with `kubectl`, Argo CD put both back. Only fields written in Git are guarded (no `replicas:` in Git, so `kubectl scale` sticks)
 - [ ] Applications as YAML in Git (`infra/argocd/`), one parent "app of apps" Application, so Argo CD itself is configured from Git
 - [ ] New image → new tag in Git: a CI step after the push writes the commit SHA into the overlay and commits it (or Argo CD Image Updater; decide)
 - [ ] Prove the full loop: change code, push, CI builds and pushes, the tag commit lands, Argo CD deploys it

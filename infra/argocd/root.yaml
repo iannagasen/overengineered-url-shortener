@@ -1,0 +1,19 @@
+# App of all apps
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/iannagasen/overengineered-url-shortener.git
+    targetRevision: main
+    path: infra/argocd/apps     # every Application file in here becomes a child
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd           # the childer are Applications, which live in argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
