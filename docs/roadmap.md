@@ -109,17 +109,28 @@ always-on setup. Decision: [0006](decisions/0006-cd-argo-cd.md).
 - [ ] Split postgres into its own Application once there are several; Postgres first (sync waves or retries)
 - [x] Turn on auto-sync, self-heal and prune; proved by deleting the Service and swapping the image with `kubectl`, Argo CD put both back. Only fields written in Git are guarded (no `replicas:` in Git, so `kubectl scale` sticks)
 - [x] App of apps: `infra/argocd/root.yaml` (applied by hand once) watches `infra/argocd/apps/`, so every child Application is managed from Git. Children have no resources finalizer, so removing one never deletes its workloads or data
-- [ ] New image → new tag in Git: a CI step after the push writes the commit SHA into the overlay and commits it (or Argo CD Image Updater; decide)
-- [ ] Prove the full loop: change code, push, CI builds and pushes, the tag commit lands, Argo CD deploys it
-- [ ] Rollback by `git revert` of a tag commit
+- [x] New image → new tag in Git: the `update-tags` CI job writes the commit SHA into the overlay and commits it as `github-actions[bot]` (chosen over Image Updater, see [0006](decisions/0006-cd-argo-cd.md))
+- [x] Prove the full loop: push `4139186`, CI built and pushed both images, the bot committed the tags (`228fc51`), Argo CD deployed them with nobody running `kubectl`
+- [x] Rollback by `git revert` of a tag commit: reverting `228fc51` put both previous images back within minutes; Kubernetes reused the old ReplicaSets
+- [ ] Dev cluster for the Skaffold loop, so Skaffold and Argo CD never share a cluster (decided over a separate namespace or Docker Compose: costs ~1 to 1.5 GB, and this machine has ~32 GB free):
+  - `infra/kind/dev-cluster.yaml` (`name: url-shortener-dev`)
+  - `scripts/dev-cluster-up.sh`: lean by default (only the Prometheus Operator CRDs, so the ServiceMonitors apply), `--monitoring` installs the full kube-prometheus-stack for work on metrics and dashboards
+  - Postgres Secret via `scripts/create-dev-secret.sh` against the dev cluster
+  - `deploy.kubeContext: kind-url-shortener-dev` in every `skaffold.yaml` module, so Skaffold can't touch the Argo CD cluster (its Ctrl+C cleanup would delete what Argo CD manages)
 
 **Stage 2: always on, at our domain**
 
 - [ ] Decide how the mini PC keeps the cluster up: WSL2 stops when idle and Windows may sleep (options: k3s in WSL2 with keep-alive settings, k3s on Linux directly, Docker Desktop's Kubernetes); write it down as an ADR
-- [ ] Install the cluster (likely k3s) and Argo CD on it, from the same Git config
+- [ ] Install the cluster (likely k3s) and Argo CD on it, from the same Git config. Migration notes:
+  - New overlay `infra/k8s/overlays/home/` next to `local/`, its own child Applications
+  - Storage needs no change: the Postgres StatefulSet uses the default StorageClass (`standard` on kind, `local-path` on k3s, same provisioner)
+  - k3s ships Traefik and ServiceLB: decide to keep or disable them at install (the tunnel may make them unnecessary)
+  - Postgres data doesn't move with the cluster: `pg_dump` / restore if it matters, or start fresh
+  - Sealed Secrets keys live in the cluster: back up the key and restore it, or re-seal, when moving
 - [ ] Sealed Secrets (or External Secrets): the Postgres Secret encrypted in Git, nothing created by hand
 - [ ] cloudflared in the cluster: Cloudflare Tunnel from our domain to the shortener Service (tunnel token as a sealed secret)
 - [ ] Monitoring stack under Argo CD too (today `cluster-up.sh` installs it with Helm)
+- [ ] Central monitoring for several clusters: the mini PC holds Prometheus (or Thanos/Mimir) and Grafana; every other cluster runs Prometheus in agent mode and sends with `remote_write`, each tagged with `external_labels: {cluster: <name>}`, so one Grafana shows all clusters through a cluster dropdown. Direction matters: dev sends to prod, prod never depends on dev. (Simpler fallback: one Grafana with a Prometheus data source per cluster)
 - [ ] Backups for the Postgres volume (it's real data now)
 - [ ] Update README: how to reach the app, how a deploy happens
 
