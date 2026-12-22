@@ -10,6 +10,6 @@ resources:
 images:
   - name: shortener       # matches `image: shortener:dev` in the base
     newName: ghcr.io/iannagasen/overengineered-url-shortener/shortener
-    newTag: 1bff61ee4191e2c4a9868d7242a35c1e9d55b9b960abd8662ff1e60f4cc90144
+    newTag: bee2ff95f303a112430e317b3b287481756b2bec
 
 
