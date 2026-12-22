@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: traffic-shortener
+  name: traffic-simulator
   # Applications always live in Argo CD's namespace
   namespace: argocd
   labels:

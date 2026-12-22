@@ -102,10 +102,10 @@ always-on setup. Decision: [0006](decisions/0006-cd-argo-cd.md).
 
 - [x] Install Argo CD in its own `argocd` namespace (Helm chart `argo/argo-cd` 10.20.12, values in `infra/argocd/argocd-values.yaml`)
 - [x] Open the UI (port-forward), log in, change the initial admin password
-- [x] Overlay `infra/k8s/overlays/local`: postgres + shortener, image swapped for the GHCR one by commit SHA tag; the base keeps `shortener:dev` for Skaffold
+- [x] Overlays per app in `infra/k8s/overlays/local/` (`shortener/` with postgres, `traffic-simulator/`), image swapped for the GHCR one by commit SHA tag; the base keeps `shortener:dev` for Skaffold
 - [x] Postgres Secret created by hand once (`scripts/create-dev-secret.sh`, stage 1 only)
 - [x] First Application `shortener` (`infra/argocd/apps/shortener.yaml`, postgres + shortener from the overlay), manual sync. Learned: a wrong tag syncs fine (Synced) but the pod hangs in `ImagePullBackOff` (Progressing, then Degraded); the fix is a new commit, not `kubectl`
-- [ ] traffic-simulator in the overlay (or its own Application); then stop using Skaffold for anything Argo CD manages
+- [x] traffic-simulator as its own child Application. Skaffold no longer deploys to this cluster: it would fight self-heal
 - [ ] Split postgres into its own Application once there are several; Postgres first (sync waves or retries)
 - [x] Turn on auto-sync, self-heal and prune; proved by deleting the Service and swapping the image with `kubectl`, Argo CD put both back. Only fields written in Git are guarded (no `replicas:` in Git, so `kubectl scale` sticks)
 - [x] App of apps: `infra/argocd/root.yaml` (applied by hand once) watches `infra/argocd/apps/`, so every child Application is managed from Git. Children have no resources finalizer, so removing one never deletes its workloads or data
