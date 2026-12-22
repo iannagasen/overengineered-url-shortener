@@ -4,6 +4,8 @@ metadata:
   name: shortener
   # Applications always live in Argo CD's namespace
   namespace: argocd
+  labels:
+    team: platform
 spec:
   project: default
   source:
