@@ -4,9 +4,9 @@ kind: Kustomization
 # What Argo CD deploys on the local kind cluster
 # Reuses the base folders and only swaps the image for the one CI pushed to GHCR
 resources:
-- ../../../traffic-simulator
+  - ../../../traffic-simulator
 
 images:
-- name: traffic-simulator
-  newName: ghcr.io/iannagasen/overengineered-url-shortener/traffic-simulator
-  newTag: 4139186d6010673b5ca2672ef01538e6b88de898
+  - name: traffic-simulator       # matches `image: traffic-simulator:dev` in the base
+    newName: ghcr.io/iannagasen/overengineered-url-shortener/traffic-simulator
+    newTag: a5a6fcc8583dd71e20463811ab5880bee5cf6ba3
