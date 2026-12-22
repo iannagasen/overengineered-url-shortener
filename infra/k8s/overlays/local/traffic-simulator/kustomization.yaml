@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# What Argo CD deploys on the local kind cluster
+# Reuses the base folders and only swaps the image for the one CI pushed to GHCR
+resources:
+  - ../../../traffic-simulator
+
+images:
+  - name: traffic-simulator       # matches `image: traffic-simulator:dev` in the base
+    newName: ghcr.io/iannagasen/overengineered-url-shortener/traffic-simulator
+    newTag: a5a6fcc8583dd71e20463811ab5880bee5cf6ba3

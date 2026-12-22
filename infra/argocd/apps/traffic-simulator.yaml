@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: traffic-shortener
+  # Applications always live in Argo CD's namespace
+  namespace: argocd
+  labels:
+    team: platform
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/iannagasen/overengineered-url-shortener.git
+    targetRevision: main    # Which branch to follow
+    path: infra/k8s/overlays/local/traffic-simulator
+  destination:
+    server: https://kubernetes.default.svc      # "this same cluster"
+    namespace: url-shortener
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+
