@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shortener
+  # Applications always live in Argo CD's namespace
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/iannagasen/overengineered-url-shortener.git
+    targetRevision: main    # Which branch to follow
+    path: infra/k8s/overlays/local
+  destination:
+    server: https://kubernetes.default.svc      # "this same cluster"
+    namespace: url-shortener
+  # No syncPolicy yet: Argo CD only shows differences, and click sync
+

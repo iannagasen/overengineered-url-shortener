@@ -100,12 +100,13 @@ always-on setup. Decision: [0006](decisions/0006-cd-argo-cd.md).
 
 **Stage 1: Argo CD on the kind cluster**
 
-- [ ] Install Argo CD in its own `argocd` namespace (Helm chart, pinned version, values file in `infra/`)
-- [ ] Open the UI (port-forward), log in, change the initial admin password
-- [ ] First Application by hand: traffic-simulator from `infra/k8s/traffic-simulator`, manual sync
-- [ ] Manifests point at the GHCR images instead of `shortener:dev` / `traffic-simulator:dev`, without breaking the Skaffold dev loop (Kustomize overlay, e.g. `infra/k8s/overlays/local` vs `.../gitops`)
-- [ ] Postgres Secret: create it by hand once (stage 1 only)
-- [ ] Applications for postgres and shortener; Postgres first (sync waves or retries)
+- [x] Install Argo CD in its own `argocd` namespace (Helm chart `argo/argo-cd` 10.20.12, values in `infra/argocd/argocd-values.yaml`)
+- [x] Open the UI (port-forward), log in, change the initial admin password
+- [x] Overlay `infra/k8s/overlays/local`: postgres + shortener, image swapped for the GHCR one by commit SHA tag; the base keeps `shortener:dev` for Skaffold
+- [x] Postgres Secret created by hand once (`scripts/create-dev-secret.sh`, stage 1 only)
+- [x] First Application `shortener` (`infra/argocd/apps/shortener.yaml`, postgres + shortener from the overlay), manual sync. Learned: a wrong tag syncs fine (Synced) but the pod hangs in `ImagePullBackOff` (Progressing, then Degraded); the fix is a new commit, not `kubectl`
+- [ ] traffic-simulator in the overlay (or its own Application); then stop using Skaffold for anything Argo CD manages
+- [ ] Split postgres into its own Application once there are several; Postgres first (sync waves or retries)
 - [ ] Turn on auto-sync, self-heal and prune; prove it: change something with `kubectl edit` and watch Argo CD undo it
 - [ ] Applications as YAML in Git (`infra/argocd/`), one parent "app of apps" Application, so Argo CD itself is configured from Git
 - [ ] New image → new tag in Git: a CI step after the push writes the commit SHA into the overlay and commits it (or Argo CD Image Updater; decide)
